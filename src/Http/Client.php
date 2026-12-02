@@ -135,7 +135,7 @@ class Client
         $result = $this->deliver($sanitized, $endpoint);
 
         if (self::RESULT_RETRY === $result && $queue_on_failure) {
-            (new Queue())->add($sanitized);
+            (new Queue())->add($sanitized, 1);
         }
 
         return self::RESULT_OK === $result;

@@ -8,6 +8,8 @@ namespace WebsiteWatchdog\Agent\Http;
  */
 class DeliveryState
 {
+    public const MAX_DELIVERY_ATTEMPTS = 10;
+
     private const BACKOFF_KEY = 'website_watchdog_backoff';
     private const FAILURES_KEY = 'website_watchdog_delivery_failures';
     private const BASE_DELAY = 30;

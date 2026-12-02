@@ -19,9 +19,9 @@ Website Watchdog is an independent software project operated by Aidly.net.
 - Caps outgoing state events at 32 KB; incidents are grouped locally.
 - Limits incident source, URL and metadata to 2,002 JSON bytes each, and stack traces to 8,192 JSON bytes. Long traces retain the first 10 and last 5 frames.
 - Browser reports that exceed the 16 KiB endpoint limit are trimmed before sending, preserving the first 10 and last 5 stack entries when available.
-- In Cloud mode, attempts incident delivery immediately after saving with a 2-second HTTP timeout; a local outbox and WP-Cron retry failed updates in batches of 10.
+- In Cloud mode, attempts incident delivery immediately after saving with a 2-second HTTP timeout when no shared backoff is active; retryable failures use the shared WP-Cron worker.
 - Sends minimal incident e-mails through `wp_mail()` in E-mail mode, or uses Website Watchdog Cloud for remote notifications.
-- Uses exponential backoff (30 s up to 1 h) for failed state-event deliveries.
+- Uses shared exponential backoff (30 s up to 1 h) for failed Cloud deliveries; events are dropped after 10 failed attempts total, while exhausted incident updates remain in the local outbox.
 - Provides administrator-only incident and event history with detailed views, incident status and mute controls, and test forms.
 - Retains incidents for 30 days after last seen and changes for 30 days; removes local data on uninstall.
 
@@ -60,11 +60,17 @@ notification and synchronization. Site-change events and heartbeats are sent
 only in Cloud mode. Plugin and theme names and versions may reveal
 installed software. Optional anonymous version reports are sent only after
 consent and are independent of the notification method.
+Retryable incident failures stop after 10 unsuccessful delivery attempts and
+remain in the local outbox. Permanent delivery errors stop retrying immediately.
 
 WordPress remains authoritative for status. Portal actions require the site's
 public HTTPS REST endpoint and a trusted certificate. Cloud incident captures
-attempt delivery immediately when the API key is verified. Failed Cloud
-delivery and other outbound status updates use WP-Cron, which can be delayed.
+attempt delivery immediately when the API key is verified and no shared
+backoff is active. Failed Cloud
+updates use the shared WP-Cron worker and exponential backoff, which can be
+delayed by site traffic. Retryable incident updates stop after 10 failed
+delivery attempts and remain in the local outbox; permanent delivery errors
+stop retrying immediately.
 WordPress mail failures are logged and are not automatically retried. SaaS
 event records are retained for 12 months after occurrence and incident records
 for 12 months after last seen; a local incident link can become unavailable

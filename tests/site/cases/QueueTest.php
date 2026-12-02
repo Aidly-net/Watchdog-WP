@@ -2,6 +2,7 @@
 
 namespace WebsiteWatchdog\Agent\SelfTest\Cases;
 
+use WebsiteWatchdog\Agent\Http\DeliveryState;
 use WebsiteWatchdog\Agent\Http\Queue;
 use WebsiteWatchdog\Agent\SelfTest\Sandbox;
 use WebsiteWatchdog\Agent\SelfTest\TestCase;
@@ -21,7 +22,9 @@ class QueueTest extends TestCase
         $queue->add(['n' => 1]);
         $queue->add(['n' => 2]);
 
-        $this->assert_same([['n' => 1], ['n' => 2]], get_option(self::KEY));
+        $stored = get_option(self::KEY);
+        $this->assert_same([['n' => 1], ['n' => 2]], array_column($stored, 'payload'));
+        $this->assert_same([0, 0], array_column($stored, 'attempts'));
     }
 
     public function test_add_caps_queue_at_50_dropping_oldest(): void
@@ -33,8 +36,8 @@ class QueueTest extends TestCase
 
         $stored = get_option(self::KEY);
         $this->assert_count(50, $stored);
-        $this->assert_same(['n' => 6], $stored[0]);
-        $this->assert_same(['n' => 55], $stored[49]);
+        $this->assert_same(['n' => 6], $stored[0]['payload']);
+        $this->assert_same(['n' => 55], $stored[49]['payload']);
     }
 
     public function test_flush_on_empty_queue_makes_no_requests(): void
@@ -50,7 +53,8 @@ class QueueTest extends TestCase
         $this->mock_http_response(401, '');
 
         $this->assert_same([['n' => 1]], (new Queue())->flush());
-        $this->assert_same([['n' => 1]], get_option(self::KEY));
+        $this->assert_same(['n' => 1], get_option(self::KEY)[0]['payload']);
+        $this->assert_same(0, get_option(self::KEY)[0]['attempts']);
         $this->assert_count(1, $this->http_calls());
     }
 
@@ -61,6 +65,7 @@ class QueueTest extends TestCase
         $this->mock_http_error();
 
         $this->assert_same([['n' => 1]], (new Queue())->flush());
+        $this->assert_same(0, get_option(self::KEY)[0]['attempts']);
     }
 
     public function test_flush_delivers_and_clears_queue(): void
@@ -88,5 +93,23 @@ class QueueTest extends TestCase
         });
 
         $this->assert_same([['n' => 1]], (new Queue())->flush());
+        $this->assert_same(1, get_option(self::KEY)[0]['attempts']);
+    }
+
+    public function test_flush_drops_event_after_tenth_failed_delivery_attempt(): void
+    {
+        $this->set_option('website_watchdog_api_key', 'k');
+        (new Queue())->add(['n' => 1], DeliveryState::MAX_DELIVERY_ATTEMPTS - 1);
+        $this->mock_http(static function (string $url) {
+            if (false !== strpos($url, '/sites/verify')) {
+                return Sandbox::response(200, '{"data":{"site_id":"abc"}}');
+            }
+
+            return new \WP_Error('selftest', 'fail');
+        });
+
+        $this->assert_same([], (new Queue())->flush());
+        $this->assert_same([], get_option(self::KEY, []));
+        $this->assert_count(2, $this->http_calls());
     }
 }

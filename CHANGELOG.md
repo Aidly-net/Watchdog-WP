@@ -28,8 +28,12 @@
 - Keep incident details and custom events local; send only minimal incident notifications to Cloud.
 - Attempt Cloud incident delivery immediately, with an outbox and WP-Cron retries.
 
+## v1.5.0
+- Retry Cloud incident updates through the shared WP-Cron worker with exponential backoff and serialized delivery; keep exhausted updates in the local outbox after 10 failed attempts.
+- Cap state-event retries at 10 failed delivery attempts total, then drop the event from the outbound queue.
+
 ### Community contributors
-- Special thanks to [PeepSoWP](https://www.reddit.com/user/PeepSoWP/) for valuable feedback and suggestions that helped improve this release.
+- Special thanks to [PeepSoWP](https://www.reddit.com/user/PeepSoWP/) for valuable feedback and suggestions that helped improve this plugin.
 
 ## Requirements
 - WordPress 6.5 or newer (tested up to 7.1)

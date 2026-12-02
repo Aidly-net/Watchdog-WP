@@ -153,7 +153,9 @@ class ClientTest extends TestCase
         $this->mock_http_error();
 
         $this->assert_false((new Client())->dispatch(['a' => 1]));
-        $this->assert_count(1, get_option('website_watchdog_offline_queue'));
+        $item = get_option('website_watchdog_offline_queue')[0];
+        $this->assert_same(['a' => 1], $item['payload']);
+        $this->assert_same(1, $item['attempts']);
     }
 
     public function test_dispatch_does_not_queue_when_disabled(): void

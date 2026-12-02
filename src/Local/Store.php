@@ -3,13 +3,15 @@
 namespace WebsiteWatchdog\Agent\Local;
 
 use WebsiteWatchdog\Agent\Http\Client;
+use WebsiteWatchdog\Agent\Http\DeliveryState;
 use WebsiteWatchdog\Agent\Sanitizer;
 
 class Store
 {
-    private const VERSION = '2';
+    private const VERSION = '3';
     private const ACTIONS = ['plugin_updated', 'plugin_activated', 'plugin_deactivated', 'theme_updated', 'theme_switched'];
     private const SEVERITIES = ['info', 'warning', 'error', 'critical'];
+    private static $delivery_active = false;
 
     public function install(): bool
     {
@@ -49,8 +51,11 @@ class Store
             event_id char(36) NOT NULL,
             payload longtext NOT NULL,
             created_at datetime NOT NULL,
+            attempts smallint unsigned NOT NULL DEFAULT 0,
+            exhausted tinyint NOT NULL DEFAULT 0,
             PRIMARY KEY  (id),
-            UNIQUE KEY event_id (event_id)
+            UNIQUE KEY event_id (event_id),
+            KEY exhausted (exhausted, id)
         ) ENGINE=InnoDB $charset;");
         foreach ([$incidents, $changes, $outbox] as $table) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
@@ -58,7 +63,9 @@ class Store
                 return false;
             }
         }
-        if (!$wpdb->get_row("SHOW COLUMNS FROM $changes LIKE 'shareable'")) {
+        if (!$wpdb->get_row("SHOW COLUMNS FROM $changes LIKE 'shareable'")
+            || !$wpdb->get_row("SHOW COLUMNS FROM $outbox LIKE 'attempts'")
+            || !$wpdb->get_row("SHOW COLUMNS FROM $outbox LIKE 'exhausted'")) {
             error_log('Website Watchdog could not update local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
         }
@@ -273,35 +280,47 @@ class Store
     private function deliver_now(string $event_id): void
     {
         global $wpdb;
-        static $delivering = false;
-        if ($delivering || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
+        if (self::$delivery_active || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
             || '' === (string) get_option('website_watchdog_api_key', '')
             || !get_option('website_watchdog_api_key_verified', false)) {
             return;
         }
-        $table = $wpdb->prefix . 'watchdog_outbox';
-        $row = $wpdb->get_row($wpdb->prepare("SELECT id, payload FROM $table WHERE event_id = %s", $event_id), ARRAY_A);
-        if (!is_array($row)) {
-            if ($wpdb->last_error) {
-                error_log('Website Watchdog could not read a local incident update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            }
+        $state = new DeliveryState();
+        if ($state->is_backing_off() || !$this->acquire_delivery_lock()) {
             return;
         }
-        $payload = json_decode($row['payload'], true);
-        if (!is_array($payload)) {
-            error_log('Website Watchdog found an invalid local outbox item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            return;
-        }
-        $delivering = true;
+        self::$delivery_active = true;
         try {
+            if ($state->is_backing_off()) {
+                return;
+            }
+
+            $table = $wpdb->prefix . 'watchdog_outbox';
+            $row = $wpdb->get_row($wpdb->prepare("SELECT id, payload FROM $table WHERE event_id = %s AND exhausted = 0", $event_id), ARRAY_A);
+            if (!is_array($row)) {
+                if ($wpdb->last_error) {
+                    error_log('Website Watchdog could not read a local incident update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                }
+                return;
+            }
+
+            $payload = json_decode($row['payload'], true);
+            if (!is_array($payload)) {
+                error_log('Website Watchdog found an invalid local outbox item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                $this->exhaust_outbox_item((int) $row['id']);
+                return;
+            }
+
             $result = (new Client())->deliver($payload, '/' . WEBSITE_WATCHDOG_API_VERSION . '/incidents/local');
+            if (Client::RESULT_OK !== $result) {
+                error_log('Website Watchdog could not deliver a local incident update: ' . $result); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                $this->record_outbox_failure((int) $row['id'], $result);
+            } elseif (false === $wpdb->delete($table, ['id' => $row['id']], ['%d'])) {
+                error_log('Website Watchdog could not remove a delivered local update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            }
         } finally {
-            $delivering = false;
-        }
-        if (Client::RESULT_OK !== $result) {
-            error_log('Website Watchdog could not deliver a local incident update: ' . $result); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-        } elseif (false === $wpdb->delete($table, ['id' => $row['id']], ['%d'])) {
-            error_log('Website Watchdog could not remove a delivered local update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            self::$delivery_active = false;
+            $this->release_delivery_lock();
         }
     }
 
@@ -426,38 +445,133 @@ class Store
     public function flush_outbox(): void
     {
         global $wpdb;
-        if (!$this->install()
+        if (self::$delivery_active || !$this->install()
             || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
             || '' === (string) get_option('website_watchdog_api_key', '')) {
             return;
         }
-        $table = $wpdb->prefix . 'watchdog_outbox';
-        $rows = $wpdb->get_results("SELECT id, payload FROM $table ORDER BY id ASC LIMIT 10", ARRAY_A);
-        if (!is_array($rows) || !$rows) {
+        $state = new DeliveryState();
+        if ($state->is_backing_off() || !$this->acquire_delivery_lock()) {
             return;
         }
-        $client = new Client();
-        if (true !== $client->verify()) {
-            return;
-        }
-        foreach ($rows as $row) {
-            $payload = json_decode($row['payload'], true);
-            if (!is_array($payload)) {
-                error_log('Website Watchdog found an invalid local outbox item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                break;
+        self::$delivery_active = true;
+        try {
+            if ($state->is_backing_off()) {
+                return;
             }
-            $result = $client->deliver($payload, '/' . WEBSITE_WATCHDOG_API_VERSION . '/incidents/local');
-            if (Client::RESULT_OK !== $result) {
+
+            $table = $wpdb->prefix . 'watchdog_outbox';
+            $rows = $wpdb->get_results("SELECT id, payload FROM $table WHERE exhausted = 0 ORDER BY id ASC LIMIT 10", ARRAY_A);
+            if (!is_array($rows)) {
+                error_log('Website Watchdog could not read the local incident outbox.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                return;
+            }
+            if (!$rows) {
+                return;
+            }
+
+            $client = new Client();
+            $verified = $client->verify();
+            if (true !== $verified) {
+                if (null === $verified) {
+                    $state->record_failure();
+                }
+                return;
+            }
+
+            foreach ($rows as $row) {
+                $payload = json_decode($row['payload'], true);
+                if (!is_array($payload)) {
+                    error_log('Website Watchdog found an invalid local outbox item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    $this->exhaust_outbox_item((int) $row['id']);
+                    continue;
+                }
+                $result = $client->deliver($payload, '/' . WEBSITE_WATCHDOG_API_VERSION . '/incidents/local');
+                if (Client::RESULT_OK === $result) {
+                    if (false === $wpdb->delete($table, ['id' => $row['id']], ['%d'])) {
+                        error_log('Website Watchdog could not remove a delivered local update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                        break;
+                    }
+                    continue;
+                }
+                if (Client::RESULT_DROP === $result) {
+                    $this->exhaust_outbox_item((int) $row['id']);
+                } elseif (Client::RESULT_RETRY === $result) {
+                    $this->record_outbox_failure((int) $row['id'], $result);
+                }
                 error_log('Website Watchdog could not deliver a local incident update: ' . $result); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 break;
             }
-            if (false === $wpdb->delete($table, ['id' => $row['id']], ['%d'])) {
-                error_log('Website Watchdog could not remove a delivered local update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                break;
+            if (count($rows) === 10) {
+                $this->schedule_flush();
             }
+        } finally {
+            self::$delivery_active = false;
+            $this->release_delivery_lock();
         }
-        if (count($rows) === 10) {
-            $this->schedule_flush();
+    }
+
+    private function record_outbox_failure(int $id, string $result): void
+    {
+        if (Client::RESULT_UNAUTHORIZED === $result) {
+            return;
+        }
+        if (Client::RESULT_DROP === $result) {
+            $this->exhaust_outbox_item($id);
+            return;
+        }
+        if (Client::RESULT_RETRY !== $result) {
+            return;
+        }
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'watchdog_outbox';
+        $attempts = $wpdb->get_var($wpdb->prepare("SELECT attempts FROM $table WHERE id = %d", $id));
+        if (null === $attempts) {
+            error_log('Website Watchdog could not read incident delivery attempts.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            return;
+        }
+        $attempts = (int) $attempts + 1;
+        if (false === $wpdb->update($table, [
+            'attempts' => $attempts,
+            'exhausted' => $attempts >= DeliveryState::MAX_DELIVERY_ATTEMPTS ? 1 : 0,
+        ], ['id' => $id], ['%d', '%d'], ['%d'])) {
+            error_log('Website Watchdog could not update incident delivery attempts.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            return;
+        }
+        if ($attempts >= DeliveryState::MAX_DELIVERY_ATTEMPTS) {
+            error_log('Website Watchdog exhausted incident delivery attempts; the update remains in the local outbox.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        }
+    }
+
+    private function exhaust_outbox_item(int $id): void
+    {
+        global $wpdb;
+        if (false === $wpdb->update($wpdb->prefix . 'watchdog_outbox', ['exhausted' => 1], ['id' => $id], ['%d'], ['%d'])) {
+            error_log('Website Watchdog could not mark a local incident update as exhausted.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        }
+    }
+
+    private function acquire_delivery_lock(): bool
+    {
+        global $wpdb;
+        $name = 'ww_incident_' . md5($wpdb->prefix);
+        $result = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $name));
+        if ('1' === (string) $result) {
+            return true;
+        }
+        if (null === $result && $wpdb->last_error) {
+            error_log('Website Watchdog could not claim the incident delivery worker.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        }
+        return false;
+    }
+
+    private function release_delivery_lock(): void
+    {
+        global $wpdb;
+        $name = 'ww_incident_' . md5($wpdb->prefix);
+        if ('1' !== (string) $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name))) {
+            error_log('Website Watchdog could not release the incident delivery worker claim.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
         }
     }
 

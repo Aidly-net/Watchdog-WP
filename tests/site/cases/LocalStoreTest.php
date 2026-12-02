@@ -185,18 +185,73 @@ class LocalStoreTest extends TestCase
         $this->assert_not_empty(wp_next_scheduled('website_watchdog_flush_local'));
         $table = $wpdb->prefix . 'watchdog_outbox';
         $this->assert_same('1', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
+        $this->assert_same('1', $wpdb->get_var("SELECT attempts FROM $table"));
         $store->flush_outbox();
         $this->assert_same('1', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
+        $this->assert_count(1, $this->http_calls());
         $this->mock_http(static function ($url) {
             return false !== strpos($url, '/sites/verify')
                 ? \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}')
                 : \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(202, '{"status":"queued"}');
         });
+        delete_transient('website_watchdog_backoff');
         $store->flush_outbox();
         $this->assert_same('0', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
         $call = $this->last_http_call();
         $this->assert_contains('/incidents/local', $call['url']);
         $this->assert_not_contains('PRIVATE_', $call['args']['body']);
+    }
+
+    public function test_outbox_stops_after_ten_failed_attempts_and_keeps_item(): void
+    {
+        global $wpdb;
+        $store = new Store();
+        $this->configure_verified_key();
+        $this->mock_http_error('offline');
+        $this->assert_true($store->capture([
+            'timestamp' => gmdate('c'),
+            'payload' => ['source' => 'example.php', 'details' => 'private'],
+        ]));
+
+        $table = $wpdb->prefix . 'watchdog_outbox';
+        $wpdb->query("UPDATE $table SET attempts = 9");
+        delete_transient('website_watchdog_backoff');
+        $this->mock_http(static function ($url) {
+            return false !== strpos($url, '/sites/verify')
+                ? \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}')
+                : new \WP_Error('selftest', 'offline');
+        });
+
+        $store->flush_outbox();
+
+        $this->assert_same('10', $wpdb->get_var("SELECT attempts FROM $table"));
+        $this->assert_same('1', $wpdb->get_var("SELECT exhausted FROM $table"));
+        $this->assert_same('1', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
+        $calls = count($this->http_calls());
+        delete_transient('website_watchdog_backoff');
+        $store->flush_outbox();
+        $this->assert_same($calls, count($this->http_calls()));
+    }
+
+    public function test_backoff_skips_immediate_incident_attempt_but_keeps_local_capture(): void
+    {
+        global $wpdb;
+        $store = new Store();
+        $this->configure_verified_key();
+        $this->mock_http_error('offline');
+
+        $this->assert_true($store->capture([
+            'timestamp' => gmdate('c'),
+            'payload' => ['source' => 'first.php', 'details' => 'first'],
+        ]));
+        $this->assert_true($store->capture([
+            'timestamp' => gmdate('c'),
+            'payload' => ['source' => 'second.php', 'details' => 'second'],
+        ]));
+
+        $this->assert_count(1, $this->http_calls());
+        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_incidents'));
+        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
     }
 
     public function test_severity_changes_and_reopened_incidents_deliver_immediately(): void
@@ -247,6 +302,7 @@ class LocalStoreTest extends TestCase
         $this->assert_count(1, $this->http_calls());
         $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
         $this->mock_http_response(202);
+        delete_transient('website_watchdog_backoff');
         $this->assert_true($store->capture([
             'timestamp' => gmdate('c'),
             'payload' => ['source' => 'third.php', 'details' => 'third'],

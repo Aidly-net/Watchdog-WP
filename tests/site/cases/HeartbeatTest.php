@@ -3,6 +3,8 @@
 namespace WebsiteWatchdog\Agent\SelfTest\Cases;
 
 use WebsiteWatchdog\Agent\Cron\Heartbeat;
+use WebsiteWatchdog\Agent\Local\Store;
+use WebsiteWatchdog\Agent\SelfTest\Sandbox;
 use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class HeartbeatTest extends TestCase
@@ -56,5 +58,34 @@ class HeartbeatTest extends TestCase
         (new Heartbeat())->run_queue_flush();
 
         $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+    }
+
+    public function test_local_flush_uses_shared_worker_for_events_and_incidents(): void
+    {
+        global $wpdb;
+        delete_option('website_watchdog_api_key');
+        $this->set_option('website_watchdog_notification_method', 'cloud');
+        $store = new Store();
+        $this->assert_true($store->capture([
+            'timestamp' => gmdate('c'),
+            'payload' => ['source' => 'example.php', 'details' => 'private'],
+        ]));
+
+        $this->configure_verified_key();
+        $this->set_option('website_watchdog_offline_queue', [['event_type' => 'queued']]);
+        $this->mock_http(static function (string $url) {
+            if (false !== strpos($url, '/sites/verify')) {
+                return Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}');
+            }
+            if (false !== strpos($url, '/incidents/local')) {
+                return Sandbox::response(202, '{"status":"queued"}');
+            }
+            return Sandbox::response(200);
+        });
+
+        (new Heartbeat())->flush_local();
+
+        $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+        $this->assert_same('0', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
     }
 }

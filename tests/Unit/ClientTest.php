@@ -177,7 +177,9 @@ class ClientTest extends TestCase
         $this->respond(new WP_Error('http', 'fail'));
 
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
-        $this->assertCount(1, WPState::$options['website_watchdog_offline_queue']);
+        $item = WPState::$options['website_watchdog_offline_queue'][0];
+        $this->assertSame(['a' => 1], $item['payload']);
+        $this->assertSame(1, $item['attempts']);
     }
 
     public function test_dispatch_does_not_queue_when_disabled(): void

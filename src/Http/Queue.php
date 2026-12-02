@@ -5,15 +5,16 @@ namespace WebsiteWatchdog\Agent\Http;
 class Queue
 {
     private const TRANSIENT_KEY = 'website_watchdog_offline_queue';
+    private const ITEM_MARKER = '__website_watchdog_queue_item';
     private const MAX_ITEMS = 50;
     private const MAX_BYTES = 262144;
     private const FLUSH_BATCH = 10;
 
-    public function add(array $payload): void
+    public function add(array $payload, int $attempts = 0): void
     {
         $queue = get_option(self::TRANSIENT_KEY, []);
         $queue = is_array($queue) ? $queue : [];
-        $queue[] = $payload;
+        $queue[] = $this->make_item($payload, max(0, $attempts));
         $queue = $this->enforce_limits($queue);
 
         if (empty($queue)) {
@@ -38,12 +39,20 @@ class Queue
         update_option(self::TRANSIENT_KEY, $queue, false);
 
         if ('cloud' !== get_option('website_watchdog_notification_method', 'email')) {
-            return $queue;
+            return $this->payloads($queue);
         }
+
+        $queue = $this->normalize_queue($queue);
+        $queue = $this->enforce_limits($queue);
+        if (empty($queue)) {
+            delete_option(self::TRANSIENT_KEY);
+            return [];
+        }
+        update_option(self::TRANSIENT_KEY, $queue, false);
 
         $state = new DeliveryState();
         if ($state->is_backing_off()) {
-            return $queue;
+            return $this->payloads($queue);
         }
 
         $client = new Client();
@@ -55,7 +64,7 @@ class Queue
                 $state->record_failure();
             }
 
-            return $queue;
+            return $this->payloads($queue);
         }
 
         $remaining = [];
@@ -63,25 +72,30 @@ class Queue
         $stopped = false;
 
         foreach ($queue as $item) {
-            if (!is_array($item)) {
-                continue;
-            }
-
             // Bounded batch; stop at the first failed delivery and keep the rest in order.
             if ($stopped || $sent >= self::FLUSH_BATCH) {
                 $remaining[] = $item;
                 continue;
             }
 
-            $result = $client->deliver($item);
+            $result = $client->deliver($item['payload']);
             $sent++;
 
             if (Client::RESULT_OK === $result || Client::RESULT_DROP === $result) {
                 continue;
             }
 
+            if (Client::RESULT_RETRY === $result) {
+                $item['attempts']++;
+                if ($item['attempts'] >= DeliveryState::MAX_DELIVERY_ATTEMPTS) {
+                    error_log('Website Watchdog exhausted state-event delivery attempts; the event was dropped.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                } else {
+                    $remaining[] = $item;
+                }
+            } else {
+                $remaining[] = $item;
+            }
             $stopped = true;
-            $remaining[] = $item;
         }
 
         if (empty($remaining)) {
@@ -90,7 +104,56 @@ class Queue
             update_option(self::TRANSIENT_KEY, $remaining, false);
         }
 
-        return $remaining;
+        return $this->payloads($remaining);
+    }
+
+    private function normalize_queue(array $queue): array
+    {
+        $normalized = [];
+        foreach ($queue as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            if (array_key_exists(self::ITEM_MARKER, $item)) {
+                if (1 !== $item[self::ITEM_MARKER] || !isset($item['payload'], $item['attempts'])
+                    || !is_array($item['payload']) || !is_int($item['attempts']) || $item['attempts'] < 0) {
+                    error_log('Website Watchdog found an invalid state-event queue item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    continue;
+                }
+                if ($item['attempts'] >= DeliveryState::MAX_DELIVERY_ATTEMPTS) {
+                    error_log('Website Watchdog exhausted state-event delivery attempts; the event was dropped.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    continue;
+                }
+                $normalized[] = $this->make_item($item['payload'], $item['attempts']);
+                continue;
+            }
+            $normalized[] = $this->make_item($item);
+        }
+
+        return $normalized;
+    }
+
+    private function make_item(array $payload, int $attempts = 0): array
+    {
+        return [
+            self::ITEM_MARKER => 1,
+            'payload' => $payload,
+            'attempts' => $attempts,
+        ];
+    }
+
+    private function payloads(array $queue): array
+    {
+        $payloads = [];
+        foreach ($queue as $item) {
+            if (is_array($item) && 1 === ($item[self::ITEM_MARKER] ?? null) && isset($item['payload']) && is_array($item['payload'])) {
+                $payloads[] = $item['payload'];
+            } else {
+                $payloads[] = $item;
+            }
+        }
+
+        return $payloads;
     }
 
     private function enforce_limits(array $queue): array

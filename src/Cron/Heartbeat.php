@@ -3,6 +3,8 @@
 namespace WebsiteWatchdog\Agent\Cron;
 
 use WebsiteWatchdog\Agent\Http\Client;
+use WebsiteWatchdog\Agent\Http\Queue;
+use WebsiteWatchdog\Agent\Local\Store;
 
 class Heartbeat
 {
@@ -37,16 +39,21 @@ class Heartbeat
 
     public function run_queue_flush(): void
     {
-        $queue = new \WebsiteWatchdog\Agent\Http\Queue();
-        $queue->flush();
-        $store = new \WebsiteWatchdog\Agent\Local\Store();
+        $store = $this->flush_deliveries();
         $store->cleanup();
-        $store->flush_outbox();
     }
 
     public function flush_local(): void
     {
-        (new \WebsiteWatchdog\Agent\Local\Store())->flush_outbox();
+        $this->flush_deliveries();
+    }
+
+    private function flush_deliveries(): Store
+    {
+        (new Queue())->flush();
+        $store = new Store();
+        $store->flush_outbox();
+        return $store;
     }
 
     public function send_ping(): void

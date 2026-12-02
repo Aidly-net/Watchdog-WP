@@ -23,7 +23,9 @@ class QueueTest extends TestCase
         $queue->add(['n' => 1]);
         $queue->add(['n' => 2]);
 
-        $this->assertSame([['n' => 1], ['n' => 2]], WPState::$options[self::KEY]);
+        $stored = WPState::$options[self::KEY];
+        $this->assertSame([['n' => 1], ['n' => 2]], array_column($stored, 'payload'));
+        $this->assertSame([0, 0], array_column($stored, 'attempts'));
     }
 
     public function test_add_caps_queue_at_50_dropping_oldest(): void
@@ -34,8 +36,8 @@ class QueueTest extends TestCase
         }
 
         $this->assertCount(50, WPState::$options[self::KEY]);
-        $this->assertSame(['n' => 6], WPState::$options[self::KEY][0]);
-        $this->assertSame(['n' => 55], WPState::$options[self::KEY][49]);
+        $this->assertSame(['n' => 6], WPState::$options[self::KEY][0]['payload']);
+        $this->assertSame(['n' => 55], WPState::$options[self::KEY][49]['payload']);
     }
 
     public function test_flush_on_empty_queue_returns_empty(): void
@@ -53,7 +55,8 @@ class QueueTest extends TestCase
         };
 
         $this->assertSame([['n' => 1]], (new Queue())->flush());
-        $this->assertSame([['n' => 1]], WPState::$options[self::KEY]);
+        $this->assertSame(['n' => 1], WPState::$options[self::KEY][0]['payload']);
+        $this->assertSame(0, WPState::$options[self::KEY][0]['attempts']);
     }
 
     public function test_flush_delivers_and_clears_queue(): void
@@ -83,6 +86,7 @@ class QueueTest extends TestCase
         };
 
         $this->assertSame([['n' => 1]], (new Queue())->flush());
+        $this->assertSame(1, WPState::$options[self::KEY][0]['attempts']);
     }
 
     public function test_flush_skips_network_during_backoff(): void
@@ -121,6 +125,21 @@ class QueueTest extends TestCase
         // 1 verify + 1 failed delivery, then stop.
         $this->assertCount(2, WPState::$remote_calls);
         $this->assertNotEmpty(WPState::$transients['website_watchdog_backoff']);
+    }
+
+    public function test_flush_drops_event_after_tenth_failed_delivery_attempt(): void
+    {
+        WPState::$options['website_watchdog_api_key'] = 'k';
+        (new Queue())->add(['n' => 1], 9);
+        WPState::$remote_handler = static function (string $url) {
+            return false !== strpos($url, '/sites/verify')
+                ? ['response' => ['code' => 200], 'body' => '{"data":{"site_id":"abc"}}']
+                : new WP_Error('http', 'fail');
+        };
+
+        $this->assertSame([], (new Queue())->flush());
+        $this->assertArrayNotHasKey(self::KEY, WPState::$options);
+        $this->assertCount(2, WPState::$remote_calls);
     }
 
     public function test_flush_drops_rejected_payloads(): void
