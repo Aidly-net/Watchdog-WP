@@ -6,6 +6,7 @@ use WebsiteWatchdog\Agent\Admin\IncidentsView;
 use WebsiteWatchdog\Agent\Admin\Settings;
 use WebsiteWatchdog\Agent\Cron\Heartbeat;
 use WebsiteWatchdog\Agent\Plugin;
+use WebsiteWatchdog\Agent\SelfTest\Sandbox;
 use WebsiteWatchdog\Agent\SelfTest\TestCase;
 use WebsiteWatchdog\Agent\Trappers\StateChangeListener;
 
@@ -144,10 +145,7 @@ class EnvironmentTest extends TestCase
 
     public function test_php_error_handlers_are_installed(): void
     {
-        $previous = set_error_handler(static function () {
-            return false;
-        });
-        restore_error_handler();
+        $previous = Sandbox::$previous_error_handler;
 
         if (!is_array($previous) || !is_object($previous[0]) || !($previous[0] instanceof \WebsiteWatchdog\Agent\Trappers\ErrorTrapper)) {
             $this->skip('Another component currently owns the PHP error handler (e.g. a debugging plugin or the test runner).');

@@ -113,6 +113,7 @@ class StateChangeListenerTest extends TestCase
 
     public function test_events_reach_the_service_through_the_default_client(): void
     {
+        $this->use_notification_method('cloud');
         $this->configure_verified_key();
 
         (new StateChangeListener())->handle_plugin_activation('ghost/ghost.php');

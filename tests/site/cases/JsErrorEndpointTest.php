@@ -13,6 +13,7 @@ class JsErrorEndpointTest extends TestCase
     public function setUp(): void
     {
         $_SERVER['REMOTE_ADDR'] = Sandbox::TEST_IP;
+        $this->use_notification_method('cloud');
         $this->configure_verified_key();
     }
 
@@ -107,6 +108,7 @@ class JsErrorEndpointTest extends TestCase
 
     public function test_repeated_error_is_reported_once(): void
     {
+        $this->mock_http_response(202);
         $first = $this->post(['message' => 'same error', 'source' => 'a.js', 'line' => 3, 'column' => 1]);
         $second = $this->post(['message' => 'same error', 'source' => 'a.js', 'line' => 3, 'column' => 1]);
         $other = $this->post(['message' => 'different error', 'source' => 'a.js', 'line' => 3, 'column' => 1]);

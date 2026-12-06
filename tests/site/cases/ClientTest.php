@@ -7,6 +7,11 @@ use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class ClientTest extends TestCase
 {
+    public function setUp(): void
+    {
+        $this->use_notification_method('cloud');
+    }
+
     private function expected_api(string $path): string
     {
         return WEBSITE_WATCHDOG_API_URL . '/' . WEBSITE_WATCHDOG_API_VERSION . $path;
@@ -103,6 +108,17 @@ class ClientTest extends TestCase
         $this->assert_false((new Client())->dispatch(['a' => 1]));
         $this->assert_count(0, $this->http_calls());
         $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+    }
+
+    public function test_dispatch_in_email_mode_does_not_send_or_queue(): void
+    {
+        $this->use_notification_method('email');
+        $this->configure_verified_key();
+        $queue = get_option('website_watchdog_offline_queue', []);
+
+        $this->assert_false((new Client())->dispatch(['a' => 1]));
+        $this->assert_count(0, $this->http_calls());
+        $this->assert_same($queue, get_option('website_watchdog_offline_queue', []));
     }
 
     public function test_dispatch_queues_event_when_key_not_verified(): void

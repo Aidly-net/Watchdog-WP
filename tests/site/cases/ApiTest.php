@@ -7,6 +7,11 @@ use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class ApiTest extends TestCase
 {
+    public function setUp(): void
+    {
+        $this->use_notification_method('cloud');
+    }
+
     public function test_send_plugin_state_event(): void
     {
         $this->configure_verified_key();

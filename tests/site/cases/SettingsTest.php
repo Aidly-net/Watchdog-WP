@@ -230,7 +230,7 @@ class SettingsTest extends TestCase
         $out = $this->output('render_section_intro');
 
         $this->assert_contains('<p>', $out);
-        $this->assert_contains('Configure the connection', $out);
+        $this->assert_contains('Connect to Website Watchdog Cloud', $out);
     }
 
     public function test_api_key_field_escapes_stored_value(): void
@@ -248,6 +248,7 @@ class SettingsTest extends TestCase
     public function test_verification_notice_is_shown_for_unverified_key(): void
     {
         $this->as_admin();
+        $this->use_notification_method('cloud');
         $this->set_option(self::OPTION, 'k');
         $this->set_option('website_watchdog_api_key_verified', false);
 
@@ -260,6 +261,7 @@ class SettingsTest extends TestCase
     public function test_verification_notice_is_hidden_when_not_needed(): void
     {
         $this->as_admin();
+        $this->use_notification_method('cloud');
 
         $this->set_option(self::OPTION, 'k');
         $this->set_option('website_watchdog_api_key_verified', true);
@@ -394,7 +396,7 @@ class SettingsTest extends TestCase
         $this->assert_contains('Website Watchdog Settings', $out);
         $this->assert_contains('nav-tab-wrapper', $out);
         $this->assert_same(1, substr_count($out, 'nav-tab-active'));
-        foreach (['Settings', 'Send Test Data', 'Incident History', 'Event History'] as $label) {
+        foreach (['Notification', 'Send Test Data', 'Incident History', 'Event History'] as $label) {
             $this->assert_contains('>' . $label . '</a>', $out);
         }
         $this->assert_contains('action="options.php"', $out);
@@ -532,6 +534,7 @@ class SettingsTest extends TestCase
     public function test_settings_page_warns_about_unverified_key(): void
     {
         $this->as_admin();
+        $this->use_notification_method('cloud');
         $this->set_option(self::OPTION, 'k');
         $this->set_option('website_watchdog_api_key_verified', false);
         $this->register_settings();

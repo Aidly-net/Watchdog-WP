@@ -13,6 +13,7 @@ class QueueTest extends TestCase
 
     public function setUp(): void
     {
+        $this->use_notification_method('cloud');
         delete_option(self::KEY);
     }
 

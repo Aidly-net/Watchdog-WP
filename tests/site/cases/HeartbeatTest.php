@@ -9,6 +9,11 @@ use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class HeartbeatTest extends TestCase
 {
+    public function setUp(): void
+    {
+        $this->use_notification_method('cloud');
+    }
+
     public function test_register_schedule_adds_15_minute_interval(): void
     {
         $schedules = (new Heartbeat())->register_schedule([]);
@@ -64,7 +69,6 @@ class HeartbeatTest extends TestCase
     {
         global $wpdb;
         delete_option('website_watchdog_api_key');
-        $this->set_option('website_watchdog_notification_method', 'cloud');
         $store = new Store();
         $this->assert_true($store->capture([
             'timestamp' => gmdate('c'),

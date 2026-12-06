@@ -74,6 +74,8 @@ final class Sandbox
     public static $http_handler = null;
     public static $php_notices = [];
     public static $mail_calls = [];
+    public static $notification_method = null;
+    public static $previous_error_handler = null;
 
     private static $missing;
     private static $state = [];
@@ -121,6 +123,7 @@ final class Sandbox
         self::$http_handler = null;
         self::$php_notices = [];
         self::$mail_calls = [];
+        self::$notification_method = null;
 
         $state = ['options' => [], 'transients' => [], 'globals' => [], 'super' => [], 'user' => get_current_user_id()];
 
@@ -154,12 +157,13 @@ final class Sandbox
 
         add_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999, 3);
         add_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX, 2);
+        add_filter('pre_option_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
         add_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999, 2);
         foreach (self::DIE_HOOKS as $hook) {
             add_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
         }
 
-        set_error_handler([__CLASS__, 'capture_php_notice']);
+        self::$previous_error_handler = set_error_handler([__CLASS__, 'capture_php_notice']);
     }
 
     public static function end(): void
@@ -169,6 +173,7 @@ final class Sandbox
         restore_error_handler();
         remove_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999);
         remove_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX);
+        remove_filter('pre_option_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
         remove_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999);
         foreach (self::DIE_HOOKS as $hook) {
             remove_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -219,6 +224,13 @@ final class Sandbox
             }
         }
         self::$http_handler = null;
+        self::$notification_method = null;
+        self::$previous_error_handler = null;
+    }
+
+    public static function intercept_notification_method($value)
+    {
+        return null === self::$notification_method ? $value : self::$notification_method;
     }
 
     public static function intercept_mail($result, array $attributes): bool
@@ -430,6 +442,11 @@ abstract class TestCase
     protected function set_option(string $name, $value): void
     {
         update_option($name, $value, false);
+    }
+
+    protected function use_notification_method(string $method): void
+    {
+        Sandbox::$notification_method = $method;
     }
 
     protected function configure_verified_key(string $key = 'selftest-key'): void

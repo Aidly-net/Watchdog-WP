@@ -8,10 +8,14 @@ use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class LocalStoreTest extends TestCase
 {
+    public function setUp(): void
+    {
+        $this->use_notification_method('cloud');
+    }
+
     public function test_cloud_failure_sends_one_fallback_and_callback_is_idempotent(): void
     {
         global $wpdb;
-        $this->set_option('website_watchdog_notification_method', 'cloud');
         $this->set_option('website_watchdog_notification_email', 'alerts@example.com');
         $this->configure_verified_key();
         $this->mock_http_error('offline');
@@ -34,7 +38,6 @@ class LocalStoreTest extends TestCase
     public function test_cloud_callback_sends_fallback_after_accepted_handoff(): void
     {
         global $wpdb;
-        $this->set_option('website_watchdog_notification_method', 'cloud');
         $this->set_option('website_watchdog_notification_email', 'alerts@example.com');
         $this->configure_verified_key();
         $this->mock_http_response(202);
@@ -52,7 +55,6 @@ class LocalStoreTest extends TestCase
 
     public function test_expiry_fallback_requires_authentication_and_deduplicates(): void
     {
-        $this->set_option('website_watchdog_notification_method', 'cloud');
         $this->set_option('website_watchdog_notification_email', 'alerts@example.com');
         $this->configure_verified_key();
         $route = '/website-watchdog/v1/expiry-alerts/12345678-1234-1234-1234-123456789abc/fallback';
