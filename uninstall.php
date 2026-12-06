@@ -49,14 +49,15 @@ function website_watchdog_uninstall(): void
     }
 
     foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox'] as $table) {
-        $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . $table); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // The plugin's own tables must be removed during uninstall.
+        $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $wpdb->prefix . $table)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
     }
 }
 
 if (is_multisite()) {
-    $site_ids = get_sites(['fields' => 'ids', 'number' => 0]);
-    foreach ($site_ids as $site_id) {
-        switch_to_blog($site_id);
+    $website_watchdog_site_ids = get_sites(['fields' => 'ids', 'number' => 0]);
+    foreach ($website_watchdog_site_ids as $website_watchdog_site_id) {
+        switch_to_blog($website_watchdog_site_id);
         website_watchdog_uninstall();
         restore_current_blog();
     }

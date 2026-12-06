@@ -15,11 +15,15 @@ class WelcomeScreen
 
     public function redirect_after_activation(): void
     {
+        global $pagenow;
+        // The page parameter only prevents a redirect loop; it does not change settings.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page = isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
         if (
             !get_option('website_watchdog_welcome_pending', false)
             || !current_user_can('manage_options')
-            || 'admin-post.php' === basename((string) ($_SERVER['PHP_SELF'] ?? ''))
-            || 'website-watchdog-welcome' === sanitize_key((string) ($_GET['page'] ?? ''))
+            || 'admin-post.php' === $pagenow
+            || 'website-watchdog-welcome' === $page
         ) {
             return;
         }

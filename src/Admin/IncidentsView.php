@@ -270,6 +270,7 @@ class IncidentsView
         if ($page > 1) {
             echo '<a class="button" href="' . esc_url(add_query_arg($param, $page - 1, $url)) . '">' . esc_html__('Previous', 'website-watchdog') . '</a>';
         }
+        /* translators: 1: Current page number, 2: Total number of pages. */
         echo '<span>' . esc_html(sprintf(__('Page %1$d of %2$d', 'website-watchdog'), $page, $pages)) . '</span>';
         if ($page < $pages) {
             echo '<a class="button" href="' . esc_url(add_query_arg($param, $page + 1, $url)) . '">' . esc_html__('Next', 'website-watchdog') . '</a>';

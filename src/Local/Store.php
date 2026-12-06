@@ -6,6 +6,8 @@ use WebsiteWatchdog\Agent\Http\Client;
 use WebsiteWatchdog\Agent\Http\DeliveryState;
 use WebsiteWatchdog\Agent\Sanitizer;
 
+// These custom tables require direct queries and fresh reads for transactions, locks, and delivery state.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 class Store
 {
     private const VERSION = '3';
@@ -57,18 +59,21 @@ class Store
             UNIQUE KEY event_id (event_id),
             KEY exhausted (exhausted, id)
         ) ENGINE=InnoDB $charset;");
+        // Check the schema immediately after dbDelta.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.SchemaChange
         foreach ([$incidents, $changes, $outbox] as $table) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
                 error_log('Website Watchdog could not create local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 return false;
             }
         }
-        if (!$wpdb->get_row("SHOW COLUMNS FROM $changes LIKE 'shareable'")
-            || !$wpdb->get_row("SHOW COLUMNS FROM $outbox LIKE 'attempts'")
-            || !$wpdb->get_row("SHOW COLUMNS FROM $outbox LIKE 'exhausted'")) {
+        if (!$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $changes, 'shareable'))
+            || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'attempts'))
+            || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'exhausted'))) {
             error_log('Website Watchdog could not update local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
         }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.SchemaChange
         update_option('website_watchdog_local_schema_version', self::VERSION, false);
         return true;
     }
@@ -116,10 +121,10 @@ class Store
             return false;
         }
         $inserted = $wpdb->query($wpdb->prepare(
-            "INSERT INTO $table (id, fingerprint, payload, status, first_seen, last_seen) VALUES (%s, %s, %s, 'new', %s, %s) ON DUPLICATE KEY UPDATE fingerprint = fingerprint",
-            wp_generate_uuid4(), $fingerprint, $json, $date, $date
+            "INSERT INTO %i (id, fingerprint, payload, status, first_seen, last_seen) VALUES (%s, %s, %s, 'new', %s, %s) ON DUPLICATE KEY UPDATE fingerprint = fingerprint",
+            $table, wp_generate_uuid4(), $fingerprint, $json, $date, $date
         ));
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE fingerprint = %s FOR UPDATE", $fingerprint), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE fingerprint = %s FOR UPDATE', $table, $fingerprint), ARRAY_A);
         if (false === $inserted || !$row) {
             $wpdb->query('ROLLBACK');
             error_log('Website Watchdog could not save a local incident.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -137,8 +142,8 @@ class Store
             $row['last_seen'] = max($row['last_seen'], $date);
             $row['payload'] = $json;
             $updated = $wpdb->query($wpdb->prepare(
-                "UPDATE $table SET occurrences = occurrences + 1, last_seen = %s, payload = %s, status = %s, revision = %d WHERE id = %s",
-                $row['last_seen'], $json, $row['status'], $row['revision'], $row['id']
+                'UPDATE %i SET occurrences = occurrences + 1, last_seen = %s, payload = %s, status = %s, revision = %d WHERE id = %s',
+                $table, $row['last_seen'], $json, $row['status'], $row['revision'], $row['id']
             ));
             if (false === $updated) {
                 $wpdb->query('ROLLBACK');
@@ -175,8 +180,8 @@ class Store
         global $wpdb;
         $table = $wpdb->prefix . 'watchdog_changes';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT id, occurred_at, payload, shareable FROM $table WHERE occurred_at >= %s AND occurred_at <= %s ORDER BY occurred_at DESC, id DESC",
-            gmdate('Y-m-d H:i:s', $time - 900), gmdate('Y-m-d H:i:s', $time)
+            'SELECT id, occurred_at, payload, shareable FROM %i WHERE occurred_at >= %s AND occurred_at <= %s ORDER BY occurred_at DESC, id DESC',
+            $table, gmdate('Y-m-d H:i:s', $time - 900), gmdate('Y-m-d H:i:s', $time)
         ), ARRAY_A);
         if (!is_array($rows) || $wpdb->last_error) {
             error_log('Website Watchdog could not read local changes.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -296,7 +301,7 @@ class Store
             }
 
             $table = $wpdb->prefix . 'watchdog_outbox';
-            $row = $wpdb->get_row($wpdb->prepare("SELECT id, payload FROM $table WHERE event_id = %s AND exhausted = 0", $event_id), ARRAY_A);
+            $row = $wpdb->get_row($wpdb->prepare('SELECT id, payload FROM %i WHERE event_id = %s AND exhausted = 0', $table, $event_id), ARRAY_A);
             if (!is_array($row)) {
                 if ($wpdb->last_error) {
                     error_log('Website Watchdog could not read a local incident update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -328,7 +333,7 @@ class Store
     {
         global $wpdb;
         $table = $wpdb->prefix . 'watchdog_incidents';
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %s", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %s', $table, $id), ARRAY_A);
         if ($wpdb->last_error) {
             error_log('Website Watchdog could not read a local incident.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
@@ -341,8 +346,8 @@ class Store
         global $wpdb;
         $table = $wpdb->prefix . 'watchdog_incidents';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM $table ORDER BY last_seen DESC, id DESC LIMIT %d OFFSET %d",
-            $per_page, (max(1, $page) - 1) * $per_page
+            'SELECT * FROM %i ORDER BY last_seen DESC, id DESC LIMIT %d OFFSET %d',
+            $table, $per_page, (max(1, $page) - 1) * $per_page
         ), ARRAY_A);
         if (!is_array($rows) || $wpdb->last_error) {
             error_log('Website Watchdog could not read local incidents.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -354,7 +359,7 @@ class Store
     public function count_incidents(): ?int
     {
         global $wpdb;
-        $count = $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_incidents');
+        $count = $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $wpdb->prefix . 'watchdog_incidents'));
         if (null === $count || $wpdb->last_error) {
             error_log('Website Watchdog could not count local incidents.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return null;
@@ -367,8 +372,8 @@ class Store
         global $wpdb;
         $table = $wpdb->prefix . 'watchdog_changes';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT id, occurred_at, payload, shareable FROM $table ORDER BY occurred_at DESC, id DESC LIMIT %d OFFSET %d",
-            $per_page, (max(1, $page) - 1) * $per_page
+            'SELECT id, occurred_at, payload, shareable FROM %i ORDER BY occurred_at DESC, id DESC LIMIT %d OFFSET %d',
+            $table, $per_page, (max(1, $page) - 1) * $per_page
         ), ARRAY_A);
         if (!is_array($rows) || $wpdb->last_error) {
             error_log('Website Watchdog could not read local events.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -380,7 +385,7 @@ class Store
     public function count_events(): ?int
     {
         global $wpdb;
-        $count = $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_changes');
+        $count = $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $wpdb->prefix . 'watchdog_changes'));
         if (null === $count || $wpdb->last_error) {
             error_log('Website Watchdog could not count local events.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return null;
@@ -392,7 +397,7 @@ class Store
     {
         global $wpdb;
         $table = $wpdb->prefix . 'watchdog_changes';
-        $row = $wpdb->get_row($wpdb->prepare("SELECT id, occurred_at, payload, shareable FROM $table WHERE id = %d", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare('SELECT id, occurred_at, payload, shareable FROM %i WHERE id = %d', $table, $id), ARRAY_A);
         if ($wpdb->last_error) {
             error_log('Website Watchdog could not read a local event.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
@@ -410,7 +415,7 @@ class Store
         if (false === $wpdb->query('START TRANSACTION')) {
             return 'error';
         }
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %s FOR UPDATE", $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %s FOR UPDATE', $table, $id), ARRAY_A);
         if (!$row) {
             $wpdb->query('ROLLBACK');
             return 'not_found';
@@ -461,7 +466,7 @@ class Store
             }
 
             $table = $wpdb->prefix . 'watchdog_outbox';
-            $rows = $wpdb->get_results("SELECT id, payload FROM $table WHERE exhausted = 0 ORDER BY id ASC LIMIT 10", ARRAY_A);
+            $rows = $wpdb->get_results($wpdb->prepare('SELECT id, payload FROM %i WHERE exhausted = 0 ORDER BY id ASC LIMIT 10', $table), ARRAY_A);
             if (!is_array($rows)) {
                 error_log('Website Watchdog could not read the local incident outbox.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 return;
@@ -526,7 +531,7 @@ class Store
 
         global $wpdb;
         $table = $wpdb->prefix . 'watchdog_outbox';
-        $attempts = $wpdb->get_var($wpdb->prepare("SELECT attempts FROM $table WHERE id = %d", $id));
+        $attempts = $wpdb->get_var($wpdb->prepare('SELECT attempts FROM %i WHERE id = %d', $table, $id));
         if (null === $attempts) {
             error_log('Website Watchdog could not read incident delivery attempts.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return;
@@ -584,7 +589,7 @@ class Store
         $cutoff = gmdate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS);
         foreach (['incidents' => 'last_seen', 'changes' => 'occurred_at'] as $table => $column) {
             $name = $wpdb->prefix . 'watchdog_' . $table;
-            if (false === $wpdb->query($wpdb->prepare("DELETE FROM $name WHERE $column < %s", $cutoff))) {
+            if (false === $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE %i < %s', $name, $column, $cutoff))) {
                 error_log('Website Watchdog could not clean local records.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
         }

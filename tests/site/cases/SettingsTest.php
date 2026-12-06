@@ -3,6 +3,7 @@
 namespace WebsiteWatchdog\Agent\SelfTest\Cases;
 
 use WebsiteWatchdog\Agent\Admin\Settings;
+use WebsiteWatchdog\Agent\Admin\WelcomeScreen;
 use WebsiteWatchdog\Agent\Local\Store;
 use WebsiteWatchdog\Agent\SelfTest\Sandbox;
 use WebsiteWatchdog\Agent\SelfTest\TestCase;
@@ -187,6 +188,39 @@ class SettingsTest extends TestCase
         $this->settings_registered = true;
 
         $this->assert_array_has_key(self::OPTION, get_registered_settings());
+    }
+
+    public function test_welcome_redirect_handles_admin_post_and_invalid_page(): void
+    {
+        global $pagenow;
+        $this->as_admin();
+        $original_page = $pagenow;
+        $original_pending = get_option('website_watchdog_welcome_pending', Sandbox::missing());
+        $welcome = new WelcomeScreen();
+
+        try {
+            update_option('website_watchdog_welcome_pending', 1, false);
+            $pagenow = 'admin-post.php';
+            $this->set_request(['page' => ['invalid']]);
+            $welcome->redirect_after_activation();
+            $this->assert_same(1, (int) get_option('website_watchdog_welcome_pending'));
+
+            $pagenow = 'admin.php';
+            $this->set_request(['page' => 'website-watchdog-welcome']);
+            $welcome->redirect_after_activation();
+            $this->assert_same(1, (int) get_option('website_watchdog_welcome_pending'));
+
+            $this->set_request(['page' => ['invalid']]);
+            $redirect = $this->expect_redirect([$welcome, 'redirect_after_activation']);
+            $this->assert_same('website-watchdog-welcome', $redirect['query']['page']);
+        } finally {
+            $pagenow = $original_page;
+            if (Sandbox::missing() === $original_pending) {
+                delete_option('website_watchdog_welcome_pending');
+            } else {
+                update_option('website_watchdog_welcome_pending', $original_pending, false);
+            }
+        }
     }
 
     // ---- rendering ----------------------------------------------------------------------------------------------

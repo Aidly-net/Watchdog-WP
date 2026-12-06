@@ -2,7 +2,7 @@
 /**
  * Dependency-free test harness that runs INSIDE a real WordPress install.
  *
- * Compatible with PHP 7.4+ and WordPress 6.0+. It never contacts the network (all HTTP is mocked) and restores
+ * Compatible with PHP 7.4+ and WordPress 6.5+. It never contacts the network (all HTTP is mocked) and restores
  * every option/transient/global it touches after each test. Local storage uses temporary tables.
  */
 

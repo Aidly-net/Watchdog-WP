@@ -46,13 +46,15 @@ class Settings
         $api_key = sanitize_text_field($api_key);
 
         // WordPress updates every registered setting, including omitted disabled fields.
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        // This only detects an omitted field; settings submissions are checked in register_settings().
+        // phpcs:disable WordPress.Security.NonceVerification.Missing
         if (
             $api_key === $old_value && isset($_POST['option_page']) && 'website_watchdog_settings_group' === $_POST['option_page']
             && !isset($_POST['website_watchdog_api_key'])
         ) {
             return $api_key;
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         if ('' === $api_key) {
             self::mark_api_key_verified(false);
@@ -236,12 +238,12 @@ class Settings
             return (string) get_option('website_watchdog_notification_email', '');
         }
         $email = is_string($value) ? sanitize_email(trim(wp_unslash($value))) : '';
-        $submitted_method = isset($_POST['website_watchdog_notification_method'])
-            ? $_POST['website_watchdog_notification_method'] // phpcs:ignore WordPress.Security.NonceVerification.Missing
-            : null;
-        $method = is_string($submitted_method)
-            ? sanitize_key(wp_unslash($submitted_method))
+        // Settings submissions are checked in register_settings(); this callback also runs outside form submissions.
+        // phpcs:disable WordPress.Security.NonceVerification.Missing
+        $method = isset($_POST['website_watchdog_notification_method']) && is_string($_POST['website_watchdog_notification_method'])
+            ? sanitize_key(wp_unslash($_POST['website_watchdog_notification_method']))
             : get_option('website_watchdog_notification_method', 'email');
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         if ('email' === $method && '' === $email) {
             add_settings_error(
