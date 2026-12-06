@@ -4,7 +4,9 @@ Website Watchdog is a lightweight WordPress monitoring agent for independent
 developers and site owners. It captures PHP fatal errors, unhandled
 exceptions, browser JavaScript errors, and important WordPress state changes,
 groups and correlates incidents locally, and sends minimal alerts either by
-WordPress e-mail or through Website Watchdog Cloud.
+WordPress e-mail or through Website Watchdog Cloud. Correlation suggests
+potentially related changes from the preceding 15 minutes; it does not
+establish a cause.
 
 Website Watchdog is an independent software project operated by Aidly.net.
 
@@ -20,7 +22,7 @@ Website Watchdog is an independent software project operated by Aidly.net.
 - Limits incident source, URL and metadata to 2,002 JSON bytes each, and stack traces to 8,192 JSON bytes. Long traces retain the first 10 and last 5 frames.
 - Browser reports that exceed the 16 KiB endpoint limit are trimmed before sending, preserving the first 10 and last 5 stack entries when available.
 - In Cloud mode, attempts incident delivery immediately after saving with a 2-second HTTP timeout when no shared backoff is active; retryable failures use the shared WP-Cron worker.
-- Sends minimal incident e-mails through `wp_mail()` in E-mail mode, or uses Website Watchdog Cloud with a WordPress mail fallback when incident delivery fails.
+- Sends minimal alerts for new or reopened incidents through `wp_mail()` in E-mail mode, or uses Website Watchdog Cloud with a WordPress mail fallback when notification delivery fails.
 - Uses shared exponential backoff (30 s up to 1 h) for failed Cloud deliveries; events are dropped after 10 failed attempts total, while exhausted incident updates remain in the local outbox.
 - Provides administrator-only incident and event history with detailed views, incident status and mute controls, and test forms.
 - Retains incidents for 30 days after last seen and changes for 30 days; removes local data on uninstall.
@@ -58,8 +60,17 @@ Cloud mode, the Cloud service receives opaque IDs, revisions, status,
 severity, the local link, and up to 20 approved plugin/theme changes for
 notification and synchronization. Site-change events and heartbeats are sent
 only in Cloud mode. Plugin and theme names and versions may reveal
-installed software. Optional anonymous version reports are sent only after
-consent and are independent of the notification method.
+installed software. Optional pseudonymous version reports are sent only after
+consent and are independent of the notification method. A random installation
+ID lets the service associate reports from the same installation, so they are
+not fully anonymous. The plugin currently labels this setting "Anonymous usage
+statistics". To opt out, open **Website Watchdog > Notification**, clear the
+anonymous usage checkbox, and save settings. Reporting stops, and the plugin
+schedules a request to delete this installation's usage record. The service
+uses a hash of the installation ID to find the record without receiving the
+site URL. Keep the plugin active so WP-Cron can send the request; failures are
+retried and deletion may be delayed. This does not delete Cloud account,
+incident, or event records.
 Retryable incident failures stop after 10 unsuccessful delivery attempts and
 remain in the local outbox. Permanent delivery errors stop retrying immediately.
 
@@ -77,8 +88,10 @@ for 12 months after last seen; a local incident link can become unavailable
 after the WordPress record expires. The administrator link must have the same
 origin as the registered site URL. Legacy incident endpoints are disabled.
 
-Cloud mode uses the configured recipient for fallback WordPress mail when
-incident handoff fails or Cloud reports a processing or notification failure.
+Cloud mode uses the configured recipient for fallback WordPress mail when a
+new or reopened incident handoff fails or Cloud reports a processing or
+notification failure. Severity-only updates do not trigger alerts or fallback
+mail.
 Cloud also requests fallback for failed SSL certificate and domain-expiry
 notifications, but not downtime alerts.
 Existing Cloud users must configure the recipient if it is empty. Cloud

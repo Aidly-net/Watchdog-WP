@@ -12,9 +12,9 @@ Capture WordPress incidents locally and receive minimal alerts by WordPress e-ma
 
 == Description ==
 
-Website Watchdog monitors PHP fatal errors, uncaught exceptions, browser JavaScript errors, and WordPress state changes. Incidents are captured, grouped, and correlated with recent changes on your WordPress site.
+Website Watchdog monitors PHP fatal errors, uncaught exceptions, browser JavaScript errors, and WordPress state changes. It groups incidents locally and suggests potentially related changes from the preceding 15 minutes; a suggested change is not a confirmed cause.
 
-Choose E-mail to send minimal incident alerts through WordPress mail, or Cloud to connect Website Watchdog for remote monitoring and notifications. Cloud mode uses the configured recipient for fallback WordPress mail when incident delivery fails. Incident details remain on your WordPress site.
+Choose E-mail to send minimal incident alerts through WordPress mail, or Cloud to connect Website Watchdog for remote monitoring and notifications. For new or reopened incidents, Cloud mode uses the configured recipient for fallback WordPress mail when incident delivery fails. Incident details remain on your WordPress site.
 
 = Features =
 
@@ -25,14 +25,14 @@ Choose E-mail to send minimal incident alerts through WordPress mail, or Cloud t
 * Sends minimal notifications for new or reopened incident groups using either WordPress mail or Website Watchdog Cloud.
 * Sends scheduled heartbeats in Cloud mode and provides an authenticated health endpoint for availability checks.
 * Supports locally stored custom events and incidents through PHP helper functions.
-* Shows a post-activation setup screen and offers optional anonymous version reporting.
+* Shows a post-activation setup screen and offers optional pseudonymous version reporting.
 * Retries failed deliveries using WP-Cron and removes local data on uninstall.
 
 **Website Watchdog is an independent software project operated by Aidly.net.**
 
 = Third-Party Service Disclosure =
 
-Website Watchdog Cloud is optional. Select Cloud in **Website Watchdog > Notification** and use a verified API key for remote monitoring, site-change reporting, and Cloud alerts. Configure Slack, e-mail, or webhook destinations in the portal. E-mail mode sends incident alerts locally through WordPress mail. Optional anonymous version reports are sent only after consent, regardless of notification method.
+Website Watchdog Cloud is optional. Select Cloud in **Website Watchdog > Notification** and use a verified API key for remote monitoring, site-change reporting, and Cloud alerts. Configure Slack, e-mail, or webhook destinations in the portal. E-mail mode sends incident alerts locally through WordPress mail. Optional pseudonymous version reports are sent only after consent, regardless of notification method.
 
 * **Service Name:** Website Watchdog API
 * **Service URL:** https://wd.aidly.net/
@@ -44,7 +44,9 @@ Website Watchdog Cloud is optional. Select Cloud in **Website Watchdog > Notific
 * **Cloud connection and heartbeat:** In Cloud mode, the site URL, API key for authentication, and plugin, PHP, and WordPress versions.
 * **Site changes:** In Cloud mode, plugin, theme, and core state-change events, including relevant names and details, are sent separately from incident notifications.
 * **Cloud incident notifications and status:** In Cloud mode, opaque identifiers, severity, revision, status, mute setting, last-seen time, an administrator incident link, and up to 20 approved recent plugin/theme changes (actions, names, timestamps, and available versions). The service uses these to deliver generic alerts and synchronize status and severity.
-* **Optional anonymous usage reports:** Only after opt-in, a random installation ID, WordPress/plugin/PHP versions, and whether Cloud notifications are enabled. Reports do not include the site URL, API key, incident details, error messages, or custom event data. Reporting consent can be changed on the Notification tab regardless of the notification method.
+* **Optional pseudonymous usage reports:** Only after opt-in, a random installation ID, WordPress/plugin/PHP versions, and whether Cloud notifications are enabled. The ID allows reports from the same installation to be associated, so the reports are pseudonymous rather than fully anonymous. The plugin currently labels this setting "Anonymous usage statistics". Reports do not include the site URL, API key, incident details, error messages, or custom event data. Reporting consent can be changed on the Notification tab regardless of the notification method.
+
+To opt out, open **Website Watchdog > Notification**, clear the anonymous usage checkbox, and save settings. The plugin stops reporting and schedules a request to delete this installation's usage record from the service. The service uses a hash of the installation ID to find the record; the ID makes this deletion possible without sending the site URL. Keep the plugin active so WP-Cron can send the request. If the service is unavailable, the request is retried and deletion may be delayed. This removes the usage record, not Cloud account, incident, or event records.
 
 Incident messages, sources, URLs, stack traces, and custom events remain on the WordPress site. WordPress-detected incident e-mails contain only generic wording, severity, and a local administrator link. Cloud SSL and domain expiry fallback e-mails contain the expiration type, UTC expiry time, site URL, and Cloud incidents link. Custom events are not included in Cloud incident notifications. The plugin redacts values under sensitive field names and removes URL query strings from sanitized data, but this is not a guarantee that all sensitive information is removed from free text or local records.
 
@@ -52,7 +54,7 @@ Incident messages, sources, URLs, stack traces, and custom events remain on the 
 
 Incidents are retained locally for 30 days after they were last seen; events and changes are retained for 30 days after they occurred. Cleanup runs through WP-Cron and may be delayed on low-traffic sites. SaaS event records are purged 12 months after occurrence and incident records 12 months after last seen; their WordPress links may be unavailable after the local record expires. Opt-in usage reports are refreshed every 30 days and purged 12 months after the last report.
 
-In Cloud mode, incident updates are queued locally. When a new incident, reopening, or severity change is saved, the plugin immediately attempts delivery if the API key is verified and no shared backoff is active; this synchronous request has a 2-second timeout. If handoff fails, the plugin sends a minimal fallback alert using WordPress mail. If Cloud accepts an incident but later cannot process or deliver its notification, Cloud asks WordPress to send the fallback. Cloud also requests fallback for failed SSL certificate and domain expiry notifications, but not downtime alerts. Configure the recipient address and working WordPress mail; existing Cloud users must add a recipient if none is set. The callback requires a publicly reachable HTTPS WordPress REST endpoint with a trusted certificate. A stalled Cloud worker or an unreachable site can delay or prevent fallback, and `wp_mail()` acceptance does not guarantee delivery. Cloud retries can result in both a fallback and a Cloud alert.
+In Cloud mode, incident updates are queued locally. When a new incident, reopening, or severity change is saved, the plugin immediately attempts delivery if the API key is verified and no shared backoff is active; this synchronous request has a 2-second timeout. For a new or reopened incident, if handoff fails, the plugin sends a minimal fallback alert using WordPress mail. If Cloud accepts that notification but later cannot process or deliver it, Cloud asks WordPress to send the fallback. Severity-only updates do not trigger alerts or fallback mail. Cloud also requests fallback for failed SSL certificate and domain expiry notifications, but not downtime alerts. Configure the recipient address and working WordPress mail; existing Cloud users must add a recipient if none is set. The callback requires a publicly reachable HTTPS WordPress REST endpoint with a trusted certificate. A stalled Cloud worker or an unreachable site can delay or prevent fallback, and `wp_mail()` acceptance does not guarantee delivery. Cloud retries can result in both a fallback and a Cloud alert.
 
 For WordPress-detected incidents, fallback applies to notifications created after this plugin version is installed; older queued notifications do not have fallback records.
 
@@ -77,8 +79,15 @@ Open **Website Watchdog > Incident History** in WordPress. Select an incident to
 
 = Are custom events sent to the service? =
 
-No. Custom events recorded with `website_watchdog_capture_event()` stay local. WordPress-generated site changes are also stored locally but are sent to the service through the separate site-change feed.
+No. Custom events recorded with `website_watchdog_capture_event()` stay local. WordPress-generated site changes are also stored locally and, in Cloud mode, are sent to the service through the separate site-change feed.
 
 = Can I report my own incidents? =
 
 Yes. Use `website_watchdog_capture_incident( $details, $severity, $source )` after the plugin has loaded. Use `website_watchdog_capture_event( $action, $details, $target )` to record a custom event. Both functions return whether the record was stored locally.
+
+== Changelog ==
+
+= 1.6.0 =
+
+* Add WordPress mail fallback for failed Cloud incident notifications and failed Cloud SSL or domain expiry notifications.
+* Improve Plugin Check compatibility.

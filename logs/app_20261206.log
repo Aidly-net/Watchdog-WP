@@ -1,4 +1,0 @@
-2026-12-06T13:57:01.283Z [ERROR] site_id:site, ssl expiry check failed: TLS unavailable
-2026-12-06T13:57:01.313Z [ERROR] site_id:site, SSL expiry refresh failed: ssl expiry checks failed for 1 site(s)
-2026-12-06T13:58:00.056Z [ERROR] site_id:site, ssl expiry check failed: TLS unavailable
-2026-12-06T13:58:00.110Z [ERROR] site_id:site, SSL expiry refresh failed: ssl expiry checks failed for 1 site(s)
