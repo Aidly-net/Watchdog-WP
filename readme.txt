@@ -4,7 +4,7 @@ Tags: error log, slack notifications, debugging, monitoring, fatal error
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,8 +47,6 @@ Website Watchdog Cloud is optional. Select Cloud in **Website Watchdog > Notific
 * **Optional anonymous usage reports:** Only after opt-in, a random installation ID, WordPress/plugin/PHP versions, and whether Cloud notifications are enabled. Reports do not include the site URL, API key, incident details, error messages, or custom event data. Reporting consent can be changed on the Notification tab regardless of the notification method.
 
 Incident messages, sources, URLs, stack traces, and custom events remain on the WordPress site. E-mail alerts contain only generic wording, severity, and a local administrator link. Custom events are not included in Cloud incident notifications. The plugin redacts values under sensitive field names and removes URL query strings from sanitized data, but this is not a guarantee that all sensitive information is removed from free text or local records.
-
-The plugin also checks GitHub releases for updates. These requests are made to GitHub and disclose the site's server IP address to GitHub. See https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
 
 = Storage and delivery =
 

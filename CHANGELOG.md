@@ -32,6 +32,10 @@
 - Retry Cloud incident updates through the shared WP-Cron worker with exponential backoff and serialized delivery; keep exhausted updates in the local outbox after 10 failed attempts.
 - Cap state-event retries at 10 failed delivery attempts total, then drop the event from the outbound queue.
 
+## v1.6.0
+- Fix PCP errors/warnings
+- Remove plugin update through PUC
+
 ### Community contributors
 - Special thanks to [PeepSoWP](https://www.reddit.com/user/PeepSoWP/) for valuable feedback and suggestions that helped improve this plugin.
 
