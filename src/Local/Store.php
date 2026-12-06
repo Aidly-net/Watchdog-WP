@@ -10,7 +10,7 @@ use WebsiteWatchdog\Agent\Sanitizer;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 class Store
 {
-    private const VERSION = '3';
+    private const VERSION = '4';
     private const ACTIONS = ['plugin_updated', 'plugin_activated', 'plugin_deactivated', 'theme_updated', 'theme_switched'];
     private const SEVERITIES = ['info', 'warning', 'error', 'critical'];
     private static $delivery_active = false;
@@ -26,6 +26,7 @@ class Store
         $incidents = $wpdb->prefix . 'watchdog_incidents';
         $changes = $wpdb->prefix . 'watchdog_changes';
         $outbox = $wpdb->prefix . 'watchdog_outbox';
+        $alerts = $wpdb->prefix . 'watchdog_fallback_alerts';
         dbDelta("CREATE TABLE $incidents (
             id char(36) NOT NULL,
             fingerprint char(64) NOT NULL,
@@ -59,9 +60,17 @@ class Store
             UNIQUE KEY event_id (event_id),
             KEY exhausted (exhausted, id)
         ) ENGINE=InnoDB $charset;");
+        dbDelta("CREATE TABLE $alerts (
+            event_id char(36) NOT NULL,
+            incident_id char(36) NOT NULL,
+            created_at datetime NOT NULL,
+            sent tinyint NOT NULL DEFAULT 0,
+            PRIMARY KEY  (event_id),
+            KEY created_at (created_at)
+        ) ENGINE=InnoDB $charset;");
         // Check the schema immediately after dbDelta.
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.SchemaChange
-        foreach ([$incidents, $changes, $outbox] as $table) {
+        foreach ([$incidents, $changes, $outbox, $alerts] as $table) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
                 error_log('Website Watchdog could not create local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 return false;
@@ -69,7 +78,8 @@ class Store
         }
         if (!$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $changes, 'shareable'))
             || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'attempts'))
-            || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'exhausted'))) {
+            || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'exhausted'))
+            || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $alerts, 'sent'))) {
             error_log('Website Watchdog could not update local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
         }
@@ -170,7 +180,9 @@ class Store
         }
         if ($sync) {
             $this->schedule_flush();
-            $this->deliver_now($event_id);
+            if (!$this->deliver_now($event_id) && $notify) {
+                $this->send_fallback($event_id);
+            }
         }
         return true;
     }
@@ -255,6 +267,12 @@ class Store
             error_log('Website Watchdog could not queue a local incident update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return null;
         }
+        if ($notify && false === $wpdb->insert($wpdb->prefix . 'watchdog_fallback_alerts', [
+            'event_id' => $event_id, 'incident_id' => $incident['id'], 'created_at' => gmdate('Y-m-d H:i:s'),
+        ], ['%s', '%s', '%s'])) {
+            error_log('Website Watchdog could not record a fallback alert.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            return null;
+        }
         return $event_id;
     }
 
@@ -282,22 +300,25 @@ class Store
         }
     }
 
-    private function deliver_now(string $event_id): void
+    private function deliver_now(string $event_id): bool
     {
         global $wpdb;
-        if (self::$delivery_active || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
-            || '' === (string) get_option('website_watchdog_api_key', '')
+        if ('' === (string) get_option('website_watchdog_api_key', '')
             || !get_option('website_watchdog_api_key_verified', false)) {
-            return;
+            return false;
         }
         $state = new DeliveryState();
-        if ($state->is_backing_off() || !$this->acquire_delivery_lock()) {
-            return;
+        if ($state->is_backing_off()) {
+            return false;
+        }
+        if (self::$delivery_active || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
+            || !$this->acquire_delivery_lock()) {
+            return true;
         }
         self::$delivery_active = true;
         try {
             if ($state->is_backing_off()) {
-                return;
+                return false;
             }
 
             $table = $wpdb->prefix . 'watchdog_outbox';
@@ -306,26 +327,101 @@ class Store
                 if ($wpdb->last_error) {
                     error_log('Website Watchdog could not read a local incident update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 }
-                return;
+                return false;
             }
 
             $payload = json_decode($row['payload'], true);
             if (!is_array($payload)) {
                 error_log('Website Watchdog found an invalid local outbox item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 $this->exhaust_outbox_item((int) $row['id']);
-                return;
+                return false;
             }
 
             $result = (new Client())->deliver($payload, '/' . WEBSITE_WATCHDOG_API_VERSION . '/incidents/local');
             if (Client::RESULT_OK !== $result) {
                 error_log('Website Watchdog could not deliver a local incident update: ' . $result); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 $this->record_outbox_failure((int) $row['id'], $result);
+                return false;
             } elseif (false === $wpdb->delete($table, ['id' => $row['id']], ['%d'])) {
                 error_log('Website Watchdog could not remove a delivered local update.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
+            return true;
         } finally {
             self::$delivery_active = false;
             $this->release_delivery_lock();
+        }
+    }
+
+    public function send_fallback(string $event_id, ?array $expiry = null): string
+    {
+        global $wpdb;
+        $marker = null;
+        if (null !== $expiry) {
+            if ('cloud' !== get_option('website_watchdog_notification_method', 'email')
+                || !isset($expiry['kind'], $expiry['expires_at'])
+                || !in_array($expiry['kind'], ['ssl', 'domain'], true) || !is_string($expiry['expires_at'])) {
+                return 'invalid';
+            }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\z/', $expiry['expires_at'])) {
+                return 'invalid';
+            }
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s.v\Z', $expiry['expires_at'], new \DateTimeZone('UTC'));
+            if (!$date || $date->format('Y-m-d\TH:i:s.v\Z') !== $expiry['expires_at']) {
+                return 'invalid';
+            }
+            $marker = $expiry['kind'] . ':' . $expiry['expires_at'];
+        }
+        if (!$this->install()) {
+            return 'error';
+        }
+        $table = $wpdb->prefix . 'watchdog_fallback_alerts';
+        $lock = 'ww_fallback_' . md5($wpdb->prefix . $event_id);
+        if ('1' !== (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock))) {
+            error_log('Website Watchdog could not lock a fallback alert.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            return 'error';
+        }
+        try {
+            if (null !== $marker && false === $wpdb->query($wpdb->prepare(
+                'INSERT INTO %i (event_id, incident_id, created_at) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE event_id = event_id',
+                $table, $event_id, $marker, gmdate('Y-m-d H:i:s')
+            ))) {
+                error_log('Website Watchdog could not record an expiry fallback alert.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                return 'error';
+            }
+            $alert = $wpdb->get_row($wpdb->prepare('SELECT incident_id, sent FROM %i WHERE event_id = %s', $table, $event_id), ARRAY_A);
+            if ($wpdb->last_error) {
+                error_log('Website Watchdog could not read a fallback alert.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                return 'error';
+            }
+            if (!$alert) {
+                return 'not_found';
+            }
+            if (null !== $marker && $marker !== $alert['incident_id']) {
+                return 'invalid';
+            }
+            if ((bool) $alert['sent']) {
+                return 'sent';
+            }
+            $notifier = new IncidentEmailNotifier();
+            if (null !== $marker) {
+                $sent = $notifier->send_expiry($expiry['kind'], $expiry['expires_at']);
+            } else {
+                $incident = $this->get_incident($alert['incident_id']);
+                $sent = is_array($incident) && $notifier->send($incident, true);
+            }
+            if (!$sent) {
+                error_log('Website Watchdog could not send a fallback incident alert.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                return 'error';
+            }
+            if (false === $wpdb->update($table, ['sent' => 1], ['event_id' => $event_id], ['%d'], ['%s'])) {
+                error_log('Website Watchdog could not record a fallback incident alert.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                return 'error';
+            }
+            return 'sent';
+        } finally {
+            if ('1' !== (string) $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock))) {
+                error_log('Website Watchdog could not release a fallback alert lock.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            }
         }
     }
 
@@ -481,6 +577,12 @@ class Store
                 if (null === $verified) {
                     $state->record_failure();
                 }
+                foreach ($rows as $row) {
+                    $payload = json_decode($row['payload'], true);
+                    if (is_array($payload) && !empty($payload['notify']) && !empty($payload['event_id'])) {
+                        $this->send_fallback($payload['event_id']);
+                    }
+                }
                 return;
             }
 
@@ -498,6 +600,9 @@ class Store
                         break;
                     }
                     continue;
+                }
+                if (!empty($payload['notify']) && !empty($payload['event_id'])) {
+                    $this->send_fallback($payload['event_id']);
                 }
                 if (Client::RESULT_DROP === $result) {
                     $this->exhaust_outbox_item((int) $row['id']);
@@ -587,7 +692,7 @@ class Store
             return;
         }
         $cutoff = gmdate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS);
-        foreach (['incidents' => 'last_seen', 'changes' => 'occurred_at'] as $table => $column) {
+        foreach (['incidents' => 'last_seen', 'changes' => 'occurred_at', 'fallback_alerts' => 'created_at'] as $table => $column) {
             $name = $wpdb->prefix . 'watchdog_' . $table;
             if (false === $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE %i < %s', $name, $column, $cutoff))) {
                 error_log('Website Watchdog could not clean local records.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log

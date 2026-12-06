@@ -31,6 +31,7 @@ class Settings
         add_action('admin_menu', [$this, 'add_menu_page']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_notices', [$this, 'render_verification_notice']);
+        add_action('admin_notices', [$this, 'render_fallback_notice']);
         add_action('admin_post_website_watchdog_test_event', [$this, 'handle_test_event']);
         add_action('admin_post_website_watchdog_test_incident', [$this, 'handle_test_incident']);
         add_action('admin_post_website_watchdog_test_error_handler', [$this, 'handle_test_error_handler']);
@@ -186,8 +187,7 @@ class Settings
             __('Recipient e-mail address', 'website-watchdog'),
             [$this, 'render_notification_email_field'],
             'website_watchdog_settings_group',
-            'website_watchdog_main',
-            ['class' => 'watchdog-email-only']
+            'website_watchdog_main'
         );
 
         add_settings_field(
@@ -238,14 +238,7 @@ class Settings
             return (string) get_option('website_watchdog_notification_email', '');
         }
         $email = is_string($value) ? sanitize_email(trim(wp_unslash($value))) : '';
-        // Settings submissions are checked in register_settings(); this callback also runs outside form submissions.
-        // phpcs:disable WordPress.Security.NonceVerification.Missing
-        $method = isset($_POST['website_watchdog_notification_method']) && is_string($_POST['website_watchdog_notification_method'])
-            ? sanitize_key(wp_unslash($_POST['website_watchdog_notification_method']))
-            : get_option('website_watchdog_notification_method', 'email');
-        // phpcs:enable WordPress.Security.NonceVerification.Missing
-
-        if ('email' === $method && '' === $email) {
+        if ('' === $email) {
             add_settings_error(
                 'website_watchdog_notification_email',
                 'missing_recipient',
@@ -278,7 +271,7 @@ class Settings
     {
         $value = get_option('website_watchdog_notification_email', '');
         echo '<input type="email" id="website_watchdog_notification_email" name="website_watchdog_notification_email" value="' . esc_attr($value) . '" class="regular-text" />';
-        echo '<p class="description">' . esc_html__('A minimal incident alert is sent using WordPress mail. Incident details stay on this site.', 'website-watchdog') . '</p>';
+        echo '<p class="description">' . esc_html__('Used for incident alerts in E-mail mode and as a fallback if Cloud notification fails. Incident details stay on this site.', 'website-watchdog') . '</p>';
     }
 
     public function sanitize_usage_telemetry($value): int
@@ -341,6 +334,18 @@ class Settings
         }
 
         echo '<div class="notice notice-warning is-dismissible"><p><strong>' . esc_html__('Website Watchdog:', 'website-watchdog') . '</strong> ' . esc_html__('Your API key is not verified, so event delivery is paused until the key is updated and re-validated.', 'website-watchdog') . '</p></div>';
+    }
+
+    public function render_fallback_notice(): void
+    {
+        if (!current_user_can('manage_options')
+            || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
+            || is_email((string) get_option('website_watchdog_notification_email', ''))) {
+            return;
+        }
+        $url = admin_url('admin.php?page=website-watchdog-settings');
+        echo '<div class="notice notice-warning"><p>' . esc_html__('Website Watchdog: Set a recipient e-mail address to enable fallback incident alerts.', 'website-watchdog')
+            . ' <a href="' . esc_url($url) . '">' . esc_html__('Notification settings', 'website-watchdog') . '</a></p></div>';
     }
 
     public function handle_test_event(): void

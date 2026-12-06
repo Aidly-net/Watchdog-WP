@@ -4,15 +4,9 @@ namespace WebsiteWatchdog\Agent\Local;
 
 class IncidentEmailNotifier
 {
-    public function send(array $incident): bool
+    public function send(array $incident, bool $fallback = false): bool
     {
-        if ('email' !== get_option('website_watchdog_notification_method', 'email')) {
-            return false;
-        }
-
-        $recipient = sanitize_email((string) get_option('website_watchdog_notification_email', ''));
-        if (!is_email($recipient)) {
-            error_log('Website Watchdog could not send an incident alert: recipient e-mail address is invalid.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        if (!$fallback && 'email' !== get_option('website_watchdog_notification_method', 'email')) {
             return false;
         }
 
@@ -38,7 +32,33 @@ class IncidentEmailNotifier
             $incident_url
         );
 
-        if (!wp_mail($recipient, __('Website Watchdog: New incident', 'website-watchdog'), $message)) {
+        return $this->send_mail(__('Website Watchdog: New incident', 'website-watchdog'), $message);
+    }
+
+    public function send_expiry(string $kind, string $expires_at): bool
+    {
+        $description = 'ssl' === $kind
+            ? __('SSL certificate', 'website-watchdog')
+            : __('Domain registration', 'website-watchdog');
+        $message = sprintf(
+            /* translators: 1: expiration type, 2: UTC expiration time, 3: site URL, 4: Cloud incidents page */
+            __("%1\$s expires at %2\$s.\nSite: %3\$s\nReview Cloud incidents: %4\$s", 'website-watchdog'),
+            $description,
+            $expires_at,
+            home_url(),
+            rtrim(WEBSITE_WATCHDOG_URL, '/') . '/incidents'
+        );
+        return $this->send_mail(__('Website Watchdog: Expiration alert', 'website-watchdog'), $message);
+    }
+
+    private function send_mail(string $subject, string $message): bool
+    {
+        $recipient = sanitize_email((string) get_option('website_watchdog_notification_email', ''));
+        if (!is_email($recipient)) {
+            error_log('Website Watchdog could not send an incident alert: recipient e-mail address is invalid.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            return false;
+        }
+        if (!wp_mail($recipient, $subject, $message)) {
             error_log('Website Watchdog could not send an incident alert using WordPress mail.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
         }

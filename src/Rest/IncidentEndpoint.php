@@ -16,7 +16,39 @@ class IncidentEndpoint
                 'callback' => [$this, 'update'],
                 'permission_callback' => [new HealthEndpoint(), 'authorize'],
             ]);
+            register_rest_route('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/incident-alerts/(?P<event_id>[0-9a-f-]{36})/fallback', [
+                'methods' => 'POST',
+                'callback' => [$this, 'fallback'],
+                'permission_callback' => [new HealthEndpoint(), 'authorize'],
+            ]);
+            register_rest_route('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/expiry-alerts/(?P<event_id>[0-9a-f-]{36})/fallback', [
+                'methods' => 'POST',
+                'callback' => [$this, 'expiry_fallback'],
+                'permission_callback' => [new HealthEndpoint(), 'authorize'],
+            ]);
         });
+    }
+
+    public function fallback(WP_REST_Request $request): WP_REST_Response
+    {
+        $result = (new Store())->send_fallback((string) $request['event_id']);
+        $codes = ['sent' => 200, 'not_found' => 404, 'error' => 500];
+        $response = new WP_REST_Response(['result' => $result], $codes[$result]);
+        $response->header('Cache-Control', 'no-store');
+        return $response;
+    }
+
+    public function expiry_fallback(WP_REST_Request $request): WP_REST_Response
+    {
+        $body = $request->get_json_params();
+        if (!is_array($body) || count($body) !== 2 || !array_key_exists('kind', $body) || !array_key_exists('expires_at', $body)) {
+            return new WP_REST_Response(['error' => 'Invalid expiry alert.'], 400);
+        }
+        $result = (new Store())->send_fallback((string) $request['event_id'], $body);
+        $codes = ['sent' => 200, 'not_found' => 404, 'invalid' => 400, 'error' => 500];
+        $response = new WP_REST_Response(['result' => $result], $codes[$result]);
+        $response->header('Cache-Control', 'no-store');
+        return $response;
     }
 
     public function update(WP_REST_Request $request): WP_REST_Response

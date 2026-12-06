@@ -48,7 +48,7 @@ function website_watchdog_uninstall(): void
         wp_clear_scheduled_hook($hook);
     }
 
-    foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox'] as $table) {
+    foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox', 'watchdog_fallback_alerts'] as $table) {
         // The plugin's own tables must be removed during uninstall.
         $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $wpdb->prefix . $table)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
     }

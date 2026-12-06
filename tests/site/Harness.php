@@ -52,6 +52,8 @@ final class Sandbox
         'website_watchdog_api_key_verified',
         'website_watchdog_site_id',
         'website_watchdog_offline_queue',
+        'website_watchdog_notification_email',
+        'website_watchdog_notification_method',
     ];
     const TRANSIENTS = [
         'website_watchdog_cooldown',
@@ -71,6 +73,7 @@ final class Sandbox
     public static $http_calls = [];
     public static $http_handler = null;
     public static $php_notices = [];
+    public static $mail_calls = [];
 
     private static $missing;
     private static $state = [];
@@ -106,7 +109,7 @@ final class Sandbox
         if (!(new \WebsiteWatchdog\Agent\Local\Store())->install()) {
             throw new \RuntimeException('Local incident storage is unavailable.');
         }
-        foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox'] as $name) {
+        foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox', 'watchdog_fallback_alerts'] as $name) {
             $table = $wpdb->prefix . $name;
             $definition = $wpdb->get_row("SHOW CREATE TABLE `$table`", ARRAY_N);
             $sql = is_array($definition) ? preg_replace('/^CREATE TABLE /', 'CREATE TEMPORARY TABLE ', $definition[1]) : null;
@@ -117,6 +120,7 @@ final class Sandbox
         self::$http_calls = [];
         self::$http_handler = null;
         self::$php_notices = [];
+        self::$mail_calls = [];
 
         $state = ['options' => [], 'transients' => [], 'globals' => [], 'super' => [], 'user' => get_current_user_id()];
 
@@ -149,6 +153,7 @@ final class Sandbox
         self::$state = $state;
 
         add_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999, 3);
+        add_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX, 2);
         add_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999, 2);
         foreach (self::DIE_HOOKS as $hook) {
             add_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -163,6 +168,7 @@ final class Sandbox
 
         restore_error_handler();
         remove_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999);
+        remove_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX);
         remove_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999);
         foreach (self::DIE_HOOKS as $hook) {
             remove_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -206,13 +212,19 @@ final class Sandbox
         }
 
         wp_set_current_user($state['user']);
-        foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox'] as $name) {
+        foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox', 'watchdog_fallback_alerts'] as $name) {
             $table = $wpdb->prefix . $name;
             if (false === $wpdb->query("DROP TEMPORARY TABLE `$table`")) {
                 throw new \RuntimeException('Could not remove local test storage.');
             }
         }
         self::$http_handler = null;
+    }
+
+    public static function intercept_mail($result, array $attributes): bool
+    {
+        self::$mail_calls[] = $attributes;
+        return true;
     }
 
     public static function capture_php_notice($errno, $errstr, $errfile = '', $errline = 0): bool

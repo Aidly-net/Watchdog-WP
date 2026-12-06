@@ -7,7 +7,10 @@
             return;
         }
 
-        var emailRow = document.querySelector('.watchdog-email-only');
+        var emailField = document.getElementById('website_watchdog_notification_email');
+        if (emailField) {
+            emailField.required = true;
+        }
         var cloudRows = document.querySelectorAll('.watchdog-cloud-only');
 
         function setRow(row, visible) {
@@ -26,7 +29,6 @@
 
         function updateFields() {
             var useEmail = method.value === 'email';
-            setRow(emailRow, useEmail);
             cloudRows.forEach(function (row) {
                 setRow(row, !useEmail);
             });

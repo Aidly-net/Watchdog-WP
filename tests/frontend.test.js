@@ -53,3 +53,25 @@ test('bounds escaped fields and each retained frame for oversized requests', () 
     assert.ok(payload.message.endsWith('...[truncated]'));
     assert.ok(payload.url.endsWith('...[truncated]'));
 });
+
+test('notification recipient remains available and required in Cloud mode', () => {
+    const script = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'settings.js'), 'utf8');
+    let onChange;
+    const method = { value: 'cloud', addEventListener: (_event, callback) => { onChange = callback; } };
+    const recipient = { required: false };
+    const cloudField = { disabled: false, type: 'text' };
+    const cloudRow = { hidden: false, style: {}, querySelectorAll: () => [cloudField] };
+    const document = {
+        getElementById: (id) => id === 'website_watchdog_notification_method' ? method : recipient,
+        querySelectorAll: () => [cloudRow],
+        addEventListener: (_event, callback) => callback(),
+    };
+    vm.runInNewContext(script, { document });
+    assert.equal(recipient.required, true);
+    assert.equal(cloudRow.hidden, false);
+    method.value = 'email';
+    onChange();
+    assert.equal(cloudRow.hidden, true);
+    assert.equal(cloudField.disabled, true);
+    assert.equal(recipient.required, true);
+});

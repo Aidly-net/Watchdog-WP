@@ -20,7 +20,7 @@ Website Watchdog is an independent software project operated by Aidly.net.
 - Limits incident source, URL and metadata to 2,002 JSON bytes each, and stack traces to 8,192 JSON bytes. Long traces retain the first 10 and last 5 frames.
 - Browser reports that exceed the 16 KiB endpoint limit are trimmed before sending, preserving the first 10 and last 5 stack entries when available.
 - In Cloud mode, attempts incident delivery immediately after saving with a 2-second HTTP timeout when no shared backoff is active; retryable failures use the shared WP-Cron worker.
-- Sends minimal incident e-mails through `wp_mail()` in E-mail mode, or uses Website Watchdog Cloud for remote notifications.
+- Sends minimal incident e-mails through `wp_mail()` in E-mail mode, or uses Website Watchdog Cloud with a WordPress mail fallback when incident delivery fails.
 - Uses shared exponential backoff (30 s up to 1 h) for failed Cloud deliveries; events are dropped after 10 failed attempts total, while exhausted incident updates remain in the local outbox.
 - Provides administrator-only incident and event history with detailed views, incident status and mute controls, and test forms.
 - Retains incidents for 30 days after last seen and changes for 30 days; removes local data on uninstall.
@@ -40,7 +40,7 @@ notifications and remote monitoring require a Website Watchdog API key.
 2. Copy the `Watchdog-WP` directory to `wp-content/plugins/`.
 3. Activate **Website Watchdog** from the WordPress Plugins screen.
 4. Open **Website Watchdog** in the WordPress admin menu.
-5. In **Notification**, keep E-mail selected and enter a recipient address, or select Cloud and enter an API key from <https://wd.aidly.net/>.
+5. In **Notification**, enter a recipient address. To use Cloud, select Cloud and enter an API key from <https://wd.aidly.net/>.
 6. Save the settings and use the test forms to verify local capture.
 
 The public service pages are available at:
@@ -71,11 +71,26 @@ updates use the shared WP-Cron worker and exponential backoff, which can be
 delayed by site traffic. Retryable incident updates stop after 10 failed
 delivery attempts and remain in the local outbox; permanent delivery errors
 stop retrying immediately.
-WordPress mail failures are logged and are not automatically retried. SaaS
+E-mail mode mail failures are logged and are not automatically retried. SaaS
 event records are retained for 12 months after occurrence and incident records
 for 12 months after last seen; a local incident link can become unavailable
 after the WordPress record expires. The administrator link must have the same
 origin as the registered site URL. Legacy incident endpoints are disabled.
+
+Cloud mode uses the configured recipient for fallback WordPress mail when
+incident handoff fails or Cloud reports a processing or notification failure.
+Cloud also requests fallback for failed SSL certificate and domain-expiry
+notifications, but not downtime alerts.
+Existing Cloud users must configure the recipient if it is empty. Cloud
+callbacks require a reachable public HTTPS WordPress REST endpoint with a
+trusted certificate; a stalled Cloud worker or unreachable site can prevent
+or delay fallback. Working WordPress mail is required, and `wp_mail()`
+acceptance does not guarantee delivery. Fallback failures are logged and can
+be retried by subsequent Cloud callbacks or pending outbox attempts. Cloud
+retries may also deliver a separate alert.
+For WordPress-detected incidents, fallback applies to new or reopened
+notifications created after this plugin version is installed, not older queued
+notifications.
 
 See the [Privacy Policy](https://wd.aidly.net/privacy) for more information.
 

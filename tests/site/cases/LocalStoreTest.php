@@ -3,10 +3,70 @@
 namespace WebsiteWatchdog\Agent\SelfTest\Cases;
 
 use WebsiteWatchdog\Agent\Local\Store;
+use WebsiteWatchdog\Agent\SelfTest\Sandbox;
 use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class LocalStoreTest extends TestCase
 {
+    public function test_cloud_failure_sends_one_fallback_and_callback_is_idempotent(): void
+    {
+        global $wpdb;
+        $this->set_option('website_watchdog_notification_method', 'cloud');
+        $this->set_option('website_watchdog_notification_email', 'alerts@example.com');
+        $this->configure_verified_key();
+        $this->mock_http_error('offline');
+        $store = new Store();
+        $this->assert_true($store->capture([
+            'timestamp' => gmdate('c'),
+            'payload' => ['severity' => 'critical', 'source' => 'PRIVATE_SOURCE', 'details' => 'PRIVATE_DETAILS'],
+        ]));
+        $this->assert_count(1, Sandbox::$mail_calls);
+        $this->assert_same('alerts@example.com', Sandbox::$mail_calls[0]['to']);
+        $this->assert_not_contains('PRIVATE_', Sandbox::$mail_calls[0]['message']);
+        $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'watchdog_outbox');
+        $route = '/website-watchdog/v1/incident-alerts/' . $event_id . '/fallback';
+        $this->assert_status($this->rest('POST', $route), 401);
+        $this->assert_status($this->rest('POST', $route, ['headers' => ['Authorization' => 'Bearer selftest-key']]), 200);
+        $this->assert_count(1, Sandbox::$mail_calls);
+        $this->assert_same('not_found', $store->send_fallback('00000000-0000-0000-0000-000000000000'));
+    }
+
+    public function test_cloud_callback_sends_fallback_after_accepted_handoff(): void
+    {
+        global $wpdb;
+        $this->set_option('website_watchdog_notification_method', 'cloud');
+        $this->set_option('website_watchdog_notification_email', 'alerts@example.com');
+        $this->configure_verified_key();
+        $this->mock_http_response(202);
+        $store = new Store();
+        $this->assert_true($store->capture([
+            'timestamp' => gmdate('c'),
+            'payload' => ['severity' => 'warning', 'source' => 'example.php', 'details' => 'private'],
+        ]));
+        $this->assert_count(0, Sandbox::$mail_calls);
+        $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'watchdog_fallback_alerts');
+        $this->assert_same('sent', $store->send_fallback($event_id));
+        $this->assert_same('sent', $store->send_fallback($event_id));
+        $this->assert_count(1, Sandbox::$mail_calls);
+    }
+
+    public function test_expiry_fallback_requires_authentication_and_deduplicates(): void
+    {
+        $this->set_option('website_watchdog_notification_method', 'cloud');
+        $this->set_option('website_watchdog_notification_email', 'alerts@example.com');
+        $this->configure_verified_key();
+        $route = '/website-watchdog/v1/expiry-alerts/12345678-1234-1234-1234-123456789abc/fallback';
+        $body = ['kind' => 'domain', 'expires_at' => '2026-12-10T12:00:00.000Z'];
+        $this->assert_status($this->rest('POST', $route, ['json' => $body]), 401);
+        $options = ['json' => $body, 'headers' => ['Authorization' => 'Bearer selftest-key']];
+        $this->assert_status($this->rest('POST', $route, $options), 200);
+        $this->assert_status($this->rest('POST', $route, $options), 200);
+        $this->assert_count(1, Sandbox::$mail_calls);
+        $this->assert_contains('Domain registration expires at 2026-12-10T12:00:00.000Z', Sandbox::$mail_calls[0]['message']);
+        $options['json']['kind'] = 'downtime';
+        $this->assert_status($this->rest('POST', $route, $options), 400);
+    }
+
     public function test_event_history_includes_custom_and_wordpress_changes_in_order(): void
     {
         $store = new Store();

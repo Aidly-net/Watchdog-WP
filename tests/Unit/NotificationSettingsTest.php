@@ -15,7 +15,18 @@ class NotificationSettingsTest extends TestCase
 
         $this->assertArrayHasKey('website_watchdog_usage_telemetry', WPState::$settings_fields);
         $this->assertArrayNotHasKey('class', WPState::$settings_fields['website_watchdog_usage_telemetry']);
+        $this->assertArrayNotHasKey('class', WPState::$settings_fields['website_watchdog_notification_email']);
         $this->assertSame('watchdog-cloud-only', WPState::$settings_fields['website_watchdog_api_key']['class']);
+    }
+
+    public function test_cloud_fallback_recipient_is_required(): void
+    {
+        WPState::$options['website_watchdog_notification_method'] = 'cloud';
+        $settings = new Settings();
+
+        $this->assertSame('', $settings->sanitize_notification_email(''));
+        $this->assertCount(1, WPState::$settings_errors);
+        $this->assertSame('alerts@example.com', $settings->sanitize_notification_email('alerts@example.com'));
     }
 
     public function test_notification_method_accepts_only_supported_modes(): void
