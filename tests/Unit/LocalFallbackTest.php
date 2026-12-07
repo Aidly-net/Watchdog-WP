@@ -2,6 +2,7 @@
 
 namespace WebsiteWatchdog\Agent\Tests\Unit;
 
+use WebsiteWatchdog\Agent\Local\Store;
 use WebsiteWatchdog\Agent\Tests\TestCase;
 use WPState;
 
@@ -38,7 +39,7 @@ class LocalFallbackTest extends TestCase
     {
         $store = new \WebsiteWatchdog\Agent\Local\Store();
         WPState::$mail_result = false;
-        $this->assertSame('error', $store->send_fallback('event'));
+        $this->assertFailedFallback($store, 'event');
         WPState::$mail_result = true;
         $this->assertSame('sent', $store->send_fallback('event'));
         $this->assertSame('sent', $store->send_fallback('event'));
@@ -81,11 +82,31 @@ class LocalFallbackTest extends TestCase
         $store = new \WebsiteWatchdog\Agent\Local\Store();
         $expiry = ['kind' => 'ssl', 'expires_at' => '2026-12-10T12:00:00.000Z'];
         WPState::$mail_result = false;
-        $this->assertSame('error', $store->send_fallback('expiry-event', $expiry));
+        $this->assertFailedFallback($store, 'expiry-event', $expiry);
         WPState::$mail_result = true;
         $this->assertSame('sent', $store->send_fallback('expiry-event', $expiry));
         $this->assertSame('sent', $store->send_fallback('expiry-event', $expiry));
         $this->assertCount(2, WPState::$mail_calls);
+    }
+
+    private function assertFailedFallback(Store $store, string $event_id, ?array $expiry = null): void
+    {
+        $log = tempnam(sys_get_temp_dir(), 'watchdog-test-');
+        $this->assertNotFalse($log);
+        $previous_log = ini_set('error_log', $log);
+        try {
+            $this->assertNotFalse($previous_log);
+            $this->assertSame('error', $store->send_fallback($event_id, $expiry));
+            $contents = file_get_contents($log);
+            $this->assertNotFalse($contents);
+            $this->assertStringContainsString('Website Watchdog could not send an incident alert using WordPress mail.', $contents);
+            $this->assertStringContainsString('Website Watchdog could not send a fallback incident alert.', $contents);
+        } finally {
+            if (false !== $previous_log) {
+                ini_set('error_log', $previous_log);
+            }
+            unlink($log);
+        }
     }
 }
 
