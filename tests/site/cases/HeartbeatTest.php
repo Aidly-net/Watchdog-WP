@@ -47,7 +47,7 @@ class HeartbeatTest extends TestCase
 
     public function test_send_ping_without_key_sends_nothing(): void
     {
-        delete_option('website_watchdog_api_key');
+        delete_option('aidly_website_watchdog_api_key');
 
         (new Heartbeat())->send_ping();
 
@@ -57,18 +57,18 @@ class HeartbeatTest extends TestCase
     public function test_run_queue_flush_delivers_queued_events(): void
     {
         $this->configure_verified_key();
-        $this->set_option('website_watchdog_offline_queue', [['event_type' => 'queued']]);
+        $this->set_option('aidly_website_watchdog_offline_queue', [['event_type' => 'queued']]);
         $this->mock_http_response(200, '{"data":{"site_id":"selftest-site"}}');
 
         (new Heartbeat())->run_queue_flush();
 
-        $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
     }
 
     public function test_local_flush_uses_shared_worker_for_events_and_incidents(): void
     {
         global $wpdb;
-        delete_option('website_watchdog_api_key');
+        delete_option('aidly_website_watchdog_api_key');
         $store = new Store();
         $this->assert_true($store->capture([
             'timestamp' => gmdate('c'),
@@ -76,7 +76,7 @@ class HeartbeatTest extends TestCase
         ]));
 
         $this->configure_verified_key();
-        $this->set_option('website_watchdog_offline_queue', [['event_type' => 'queued']]);
+        $this->set_option('aidly_website_watchdog_offline_queue', [['event_type' => 'queued']]);
         $this->mock_http(static function (string $url) {
             if (false !== strpos($url, '/sites/verify')) {
                 return Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}');
@@ -89,7 +89,7 @@ class HeartbeatTest extends TestCase
 
         (new Heartbeat())->flush_local();
 
-        $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
         $this->assert_same('0', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
     }
 }

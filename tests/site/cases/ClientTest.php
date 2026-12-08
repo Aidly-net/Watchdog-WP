@@ -75,12 +75,12 @@ class ClientTest extends TestCase
 
     public function test_verify_persists_valid_result(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
         $this->mock_http_response(200, '{"data":{"site_id":"abc"}}');
 
         $this->assert_true((new Client())->verify());
-        $this->assert_true((bool) get_option('website_watchdog_api_key_verified'));
-        $this->assert_same('abc', get_option('website_watchdog_site_id'));
+        $this->assert_true((bool) get_option('aidly_website_watchdog_api_key_verified'));
+        $this->assert_same('abc', get_option('aidly_website_watchdog_site_id'));
     }
 
     public function test_verify_persists_rejection(): void
@@ -89,7 +89,7 @@ class ClientTest extends TestCase
         $this->mock_http_response(401, '');
 
         $this->assert_false((new Client())->verify());
-        $this->assert_false((bool) get_option('website_watchdog_api_key_verified'));
+        $this->assert_false((bool) get_option('aidly_website_watchdog_api_key_verified'));
     }
 
     public function test_verify_keeps_flag_when_server_unreachable(): void
@@ -98,47 +98,47 @@ class ClientTest extends TestCase
         $this->mock_http_error();
 
         $this->assert_null((new Client())->verify());
-        $this->assert_true((bool) get_option('website_watchdog_api_key_verified'));
+        $this->assert_true((bool) get_option('aidly_website_watchdog_api_key_verified'));
     }
 
     public function test_dispatch_without_api_key_does_nothing(): void
     {
-        delete_option('website_watchdog_api_key');
+        delete_option('aidly_website_watchdog_api_key');
 
         $this->assert_false((new Client())->dispatch(['a' => 1]));
         $this->assert_count(0, $this->http_calls());
-        $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
     }
 
     public function test_dispatch_in_email_mode_does_not_send_or_queue(): void
     {
         $this->use_notification_method('email');
         $this->configure_verified_key();
-        $queue = get_option('website_watchdog_offline_queue', []);
+        $queue = get_option('aidly_website_watchdog_offline_queue', []);
 
         $this->assert_false((new Client())->dispatch(['a' => 1]));
         $this->assert_count(0, $this->http_calls());
-        $this->assert_same($queue, get_option('website_watchdog_offline_queue', []));
+        $this->assert_same($queue, get_option('aidly_website_watchdog_offline_queue', []));
     }
 
     public function test_dispatch_queues_event_when_key_not_verified(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
-        $this->set_option('website_watchdog_api_key_verified', false);
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key_verified', false);
 
         $this->assert_false((new Client())->dispatch(['a' => 1]));
-        $this->assert_count(1, get_option('website_watchdog_offline_queue'));
+        $this->assert_count(1, get_option('aidly_website_watchdog_offline_queue'));
         $this->assert_count(0, $this->http_calls());
     }
 
     public function test_dispatch_can_skip_queueing(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
-        $this->set_option('website_watchdog_api_key_verified', false);
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key_verified', false);
 
         (new Client())->dispatch(['a' => 1], false);
 
-        $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
     }
 
     public function test_dispatch_sends_sanitized_authenticated_request(): void
@@ -169,7 +169,7 @@ class ClientTest extends TestCase
         $this->mock_http_error();
 
         $this->assert_false((new Client())->dispatch(['a' => 1]));
-        $item = get_option('website_watchdog_offline_queue')[0];
+        $item = get_option('aidly_website_watchdog_offline_queue')[0];
         $this->assert_same(['a' => 1], $item['payload']);
         $this->assert_same(1, $item['attempts']);
     }
@@ -180,13 +180,13 @@ class ClientTest extends TestCase
         $this->mock_http_error();
 
         $this->assert_false((new Client())->dispatch(['a' => 1], false));
-        $this->assert_same([], get_option('website_watchdog_offline_queue', []));
+        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
     }
 
     public function test_dispatch_is_blocked_by_circuit_breaker(): void
     {
         $this->configure_verified_key();
-        set_transient('website_watchdog_cooldown', true, 60);
+        set_transient('aidly_website_watchdog_cooldown', true, 60);
 
         $this->assert_false((new Client())->dispatch(['a' => 1]));
         $this->assert_count(0, $this->http_calls());

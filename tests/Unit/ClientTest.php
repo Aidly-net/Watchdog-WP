@@ -73,81 +73,81 @@ class ClientTest extends TestCase
 
     public function test_verify_persists_valid_result(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
         $this->respond(['response' => ['code' => 200], 'body' => '{"data":{"site_id":"abc"}}']);
 
         $this->assertTrue((new Client())->verify());
-        $this->assertTrue(WPState::$options['website_watchdog_api_key_verified']);
-        $this->assertSame('abc', WPState::$options['website_watchdog_site_id']);
+        $this->assertTrue(WPState::$options['aidly_website_watchdog_api_key_verified']);
+        $this->assertSame('abc', WPState::$options['aidly_website_watchdog_site_id']);
     }
 
     public function test_verify_persists_rejection(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_api_key_verified'] = true;
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
         $this->respond(['response' => ['code' => 401], 'body' => '']);
 
         $this->assertFalse((new Client())->verify());
-        $this->assertFalse(WPState::$options['website_watchdog_api_key_verified']);
+        $this->assertFalse(WPState::$options['aidly_website_watchdog_api_key_verified']);
     }
 
     public function test_verify_leaves_flag_unchanged_when_unreachable(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_api_key_verified'] = true;
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
         $this->respond(new WP_Error('http', 'down'));
 
         $this->assertNull((new Client())->verify());
-        $this->assertTrue(WPState::$options['website_watchdog_api_key_verified']);
+        $this->assertTrue(WPState::$options['aidly_website_watchdog_api_key_verified']);
     }
 
     public function test_dispatch_without_api_key_does_nothing(): void
     {
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
         $this->assertSame([], WPState::$remote_calls);
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
     }
 
     public function test_dispatch_is_disabled_in_email_mode(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_api_key_verified'] = true;
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
 
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
         $this->assertSame([], WPState::$remote_calls);
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
     }
 
     public function test_email_mode_preserves_existing_cloud_queue_without_sending(): void
     {
         $queue = [['event_type' => 'state_change', 'payload' => ['action' => 'updated']]];
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_api_key_verified'] = true;
-        WPState::$options['website_watchdog_offline_queue'] = $queue;
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
+        WPState::$options['aidly_website_watchdog_offline_queue'] = $queue;
 
         $this->assertSame($queue, (new Queue())->flush());
-        $this->assertSame($queue, WPState::$options['website_watchdog_offline_queue']);
+        $this->assertSame($queue, WPState::$options['aidly_website_watchdog_offline_queue']);
         $this->assertSame([], WPState::$remote_calls);
     }
 
     public function test_dispatch_with_unverified_key_queues_event(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
 
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
-        $this->assertCount(1, WPState::$options['website_watchdog_offline_queue']);
+        $this->assertCount(1, WPState::$options['aidly_website_watchdog_offline_queue']);
         $this->assertSame([], WPState::$remote_calls);
     }
 
     public function test_dispatch_unverified_without_queueing(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
 
         (new Client())->dispatch(['a' => 1], false);
 
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
     }
 
     public function test_dispatch_sends_sanitized_authenticated_request(): void
@@ -177,7 +177,7 @@ class ClientTest extends TestCase
         $this->respond(new WP_Error('http', 'fail'));
 
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
-        $item = WPState::$options['website_watchdog_offline_queue'][0];
+        $item = WPState::$options['aidly_website_watchdog_offline_queue'][0];
         $this->assertSame(['a' => 1], $item['payload']);
         $this->assertSame(1, $item['attempts']);
     }
@@ -188,7 +188,7 @@ class ClientTest extends TestCase
         $this->respond(new WP_Error('http', 'fail'));
 
         $this->assertFalse((new Client())->dispatch(['a' => 1], false));
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
     }
 
     public function test_dispatch_uses_blocking_short_timeout(): void
@@ -213,8 +213,8 @@ class ClientTest extends TestCase
         }
 
         $this->assertCount(1, WPState::$remote_calls);
-        $this->assertCount(5, WPState::$options['website_watchdog_offline_queue']);
-        $this->assertNotEmpty(WPState::$transients['website_watchdog_backoff']);
+        $this->assertCount(5, WPState::$options['aidly_website_watchdog_offline_queue']);
+        $this->assertNotEmpty(WPState::$transients['aidly_website_watchdog_backoff']);
     }
 
     public function test_server_error_queues_but_client_error_drops(): void
@@ -223,21 +223,21 @@ class ClientTest extends TestCase
         $this->respond(['response' => ['code' => 422], 'body' => '']);
 
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
 
         $this->respond(['response' => ['code' => 503], 'body' => '']);
 
         $this->assertFalse((new Client())->dispatch(['a' => 2]));
-        $this->assertCount(1, WPState::$options['website_watchdog_offline_queue']);
+        $this->assertCount(1, WPState::$options['aidly_website_watchdog_offline_queue']);
     }
 
     public function test_success_clears_backoff_state(): void
     {
         $this->configureVerifiedKey();
-        WPState::$transients['website_watchdog_delivery_failures'] = 3;
+        WPState::$transients['aidly_website_watchdog_delivery_failures'] = 3;
 
         $this->assertTrue((new Client())->dispatch(['a' => 1]));
-        $this->assertArrayNotHasKey('website_watchdog_delivery_failures', WPState::$transients);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_delivery_failures', WPState::$transients);
     }
 
     public function test_legacy_incident_is_never_transmitted(): void
@@ -253,12 +253,12 @@ class ClientTest extends TestCase
 
     public function test_unverified_legacy_incidents_are_not_queued(): void
     {
-        WPState::$options['website_watchdog_api_key'] = 'k';
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
         $event = ['severity' => 'error', 'source' => 'cron', 'details' => 'private-canary'];
 
         $this->assertFalse((new Client())->dispatch($event, true, '/v1/incidents/on-demand'));
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
         $this->assertSame([], WPState::$remote_calls);
     }
 
@@ -271,7 +271,7 @@ class ClientTest extends TestCase
             'revision' => 1, 'status' => 'new', 'mute_future' => false,
             'severity' => 'critical',
             'last_seen_at' => '2026-11-25T12:00:00+00:00',
-            'incident_url' => 'https://site.test/wp-admin/admin.php?page=website-watchdog-settings&tab=incidents&incident_id=' . $id,
+            'incident_url' => 'https://site.test/wp-admin/admin.php?page=aidly-website-watchdog-settings&tab=incidents&incident_id=' . $id,
             'recent_changes' => [], 'notify' => true,
         ];
         $client = new Client();
@@ -394,7 +394,7 @@ class ClientTest extends TestCase
     public function test_dispatch_blocked_by_circuit_breaker(): void
     {
         $this->configureVerifiedKey();
-        WPState::$transients['website_watchdog_cooldown'] = true;
+        WPState::$transients['aidly_website_watchdog_cooldown'] = true;
 
         $this->assertFalse((new Client())->dispatch(['a' => 1]));
         $this->assertSame([], WPState::$remote_calls);

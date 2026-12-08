@@ -37,7 +37,7 @@ class JsErrorEndpointTest extends TestCase
             $callback();
         }
 
-        $route = WPState::$routes['website-watchdog/v1/js-error'];
+        $route = WPState::$routes['aidly-website-watchdog/v1/js-error'];
         $this->assertSame('POST', $route['methods']);
         $this->assertSame('is_user_logged_in', $route['permission_callback']);
     }
@@ -121,7 +121,7 @@ class JsErrorEndpointTest extends TestCase
 
     public function test_sitewide_limit_reopens_after_prior_incidents_age_out(): void
     {
-        set_transient('website_watchdog_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
+        set_transient('aidly_website_watchdog_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
         $this->store->expects($this->once())->method('capture')->willReturn(true);
 
         $response = $this->endpoint->handle_request(new WP_REST_Request('{"message":"after-window"}'));

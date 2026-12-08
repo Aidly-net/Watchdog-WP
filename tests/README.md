@@ -6,8 +6,8 @@ Covers every class, including `Admin\Settings` and `Admin\IncidentsView`. It nee
 
 With WP-CLI (exit code 1 on failure):
 
-    wp plugin activate website-watchdog
-    wp eval-file wp-content/plugins/website-watchdog/tests/site/run.php [filter]
+    wp plugin activate aidly-website-watchdog
+    wp eval-file wp-content/plugins/aidly-website-watchdog/tests/site/run.php [filter]
 
 Without WP-CLI, add `define('WEBSITE_WATCHDOG_SELFTEST', true);` to `wp-config.php`, then open **Tools > Watchdog Self-Test** and click Run. Remove the constant afterwards.
 

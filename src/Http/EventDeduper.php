@@ -8,7 +8,7 @@ namespace WebsiteWatchdog\Agent\Http;
  */
 class EventDeduper
 {
-    private const SEEN_KEY = 'website_watchdog_event_seen';
+    private const SEEN_KEY = 'aidly_website_watchdog_event_seen';
     private const WINDOW = 60;
     private const MAX_SEEN = 100;
 

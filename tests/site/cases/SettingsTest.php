@@ -10,8 +10,8 @@ use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class SettingsTest extends TestCase
 {
-    private const GROUP = 'website_watchdog_settings_group';
-    private const OPTION = 'website_watchdog_api_key';
+    private const GROUP = 'aidly_website_watchdog_settings_group';
+    private const OPTION = 'aidly_website_watchdog_api_key';
 
     private $settings;
     private $settings_registered = false;
@@ -26,7 +26,7 @@ class SettingsTest extends TestCase
         if ($this->settings_registered) {
             unregister_setting(self::GROUP, self::OPTION);
         }
-        remove_action('toplevel_page_website-watchdog-settings', [$this->settings, 'render_page']);
+        remove_action('toplevel_page_aidly-website-watchdog-settings', [$this->settings, 'render_page']);
         remove_filter(Sandbox::PRE_UPDATE_HOOK, [$this->settings, 'validate_api_key_option'], 10);
     }
 
@@ -44,7 +44,7 @@ class SettingsTest extends TestCase
 
     private function key_is_verified(): bool
     {
-        return (bool) get_option('website_watchdog_api_key_verified', false);
+        return (bool) get_option('aidly_website_watchdog_api_key_verified', false);
     }
 
     // ---- verification flag --------------------------------------------------------------------------------------
@@ -103,7 +103,7 @@ class SettingsTest extends TestCase
 
         $this->assert_same('good-key', $result);
         $this->assert_same('good-key', get_option(self::OPTION));
-        $this->assert_same('site-42', get_option('website_watchdog_site_id'));
+        $this->assert_same('site-42', get_option('aidly_website_watchdog_site_id'));
         $this->assert_true($this->key_is_verified());
         $this->assert_same('Bearer good-key', $this->last_http_call()['args']['headers']['Authorization']);
     }
@@ -135,7 +135,7 @@ class SettingsTest extends TestCase
 
         $found = null;
         foreach ((array) $menu as $item) {
-            if (isset($item[2]) && 'website-watchdog-settings' === $item[2]) {
+            if (isset($item[2]) && 'aidly-website-watchdog-settings' === $item[2]) {
                 $found = $item;
             }
         }
@@ -153,8 +153,8 @@ class SettingsTest extends TestCase
         $registered = get_registered_settings();
         $this->assert_array_has_key(self::OPTION, $registered);
         $this->assert_same('string', $registered[self::OPTION]['type']);
-        $this->assert_array_has_key('website_watchdog_main', $wp_settings_sections[self::GROUP]);
-        $this->assert_array_has_key(self::OPTION, $wp_settings_fields[self::GROUP]['website_watchdog_main']);
+        $this->assert_array_has_key('aidly_website_watchdog_main', $wp_settings_sections[self::GROUP]);
+        $this->assert_array_has_key(self::OPTION, $wp_settings_fields[self::GROUP]['aidly_website_watchdog_main']);
         $this->assert_not_empty(has_filter(Sandbox::PRE_UPDATE_HOOK, [$this->settings, 'validate_api_key_option']));
     }
 
@@ -181,7 +181,7 @@ class SettingsTest extends TestCase
         $this->as_admin();
         $this->set_request([], [
             'option_page' => self::GROUP,
-            'website_watchdog_settings_nonce' => wp_create_nonce('website_watchdog_settings_action'),
+            'aidly_website_watchdog_settings_nonce' => wp_create_nonce('aidly_website_watchdog_settings_action'),
         ]);
 
         $this->settings->register_settings();
@@ -195,30 +195,30 @@ class SettingsTest extends TestCase
         global $pagenow;
         $this->as_admin();
         $original_page = $pagenow;
-        $original_pending = get_option('website_watchdog_welcome_pending', Sandbox::missing());
+        $original_pending = get_option('aidly_website_watchdog_welcome_pending', Sandbox::missing());
         $welcome = new WelcomeScreen();
 
         try {
-            update_option('website_watchdog_welcome_pending', 1, false);
+            update_option('aidly_website_watchdog_welcome_pending', 1, false);
             $pagenow = 'admin-post.php';
             $this->set_request(['page' => ['invalid']]);
             $welcome->redirect_after_activation();
-            $this->assert_same(1, (int) get_option('website_watchdog_welcome_pending'));
+            $this->assert_same(1, (int) get_option('aidly_website_watchdog_welcome_pending'));
 
             $pagenow = 'admin.php';
-            $this->set_request(['page' => 'website-watchdog-welcome']);
+            $this->set_request(['page' => 'aidly-website-watchdog-welcome']);
             $welcome->redirect_after_activation();
-            $this->assert_same(1, (int) get_option('website_watchdog_welcome_pending'));
+            $this->assert_same(1, (int) get_option('aidly_website_watchdog_welcome_pending'));
 
             $this->set_request(['page' => ['invalid']]);
             $redirect = $this->expect_redirect([$welcome, 'redirect_after_activation']);
-            $this->assert_same('website-watchdog-welcome', $redirect['query']['page']);
+            $this->assert_same('aidly-website-watchdog-welcome', $redirect['query']['page']);
         } finally {
             $pagenow = $original_page;
             if (Sandbox::missing() === $original_pending) {
-                delete_option('website_watchdog_welcome_pending');
+                delete_option('aidly_website_watchdog_welcome_pending');
             } else {
-                update_option('website_watchdog_welcome_pending', $original_pending, false);
+                update_option('aidly_website_watchdog_welcome_pending', $original_pending, false);
             }
         }
     }
@@ -232,11 +232,11 @@ class SettingsTest extends TestCase
 
         try {
             $title = null;
-            $welcome->ensure_admin_title((object) ['id' => 'admin_page_website-watchdog-welcome']);
-            $this->assert_same(__('Website Watchdog is ready', 'website-watchdog'), $title);
+            $welcome->ensure_admin_title((object) ['id' => 'admin_page_aidly-website-watchdog-welcome']);
+            $this->assert_same(__('Website Watchdog is ready', 'aidly-website-watchdog'), $title);
 
             $title = 'Existing title';
-            $welcome->ensure_admin_title((object) ['id' => 'admin_page_website-watchdog-welcome']);
+            $welcome->ensure_admin_title((object) ['id' => 'admin_page_aidly-website-watchdog-welcome']);
             $this->assert_same('Existing title', $title);
         } finally {
             if ($had_title) {
@@ -263,7 +263,7 @@ class SettingsTest extends TestCase
 
         $out = $this->output('render_api_key_field');
 
-        $this->assert_contains('name="website_watchdog_api_key"', $out);
+        $this->assert_contains('name="aidly_website_watchdog_api_key"', $out);
         $this->assert_not_contains('<script>alert(1)', $out);
         $this->assert_contains('rel="noopener noreferrer"', $out);
         $this->assert_contains(esc_url(WEBSITE_WATCHDOG_URL), $out);
@@ -274,7 +274,7 @@ class SettingsTest extends TestCase
         $this->as_admin();
         $this->use_notification_method('cloud');
         $this->set_option(self::OPTION, 'k');
-        $this->set_option('website_watchdog_api_key_verified', false);
+        $this->set_option('aidly_website_watchdog_api_key_verified', false);
 
         $out = $this->output('render_verification_notice');
 
@@ -288,11 +288,11 @@ class SettingsTest extends TestCase
         $this->use_notification_method('cloud');
 
         $this->set_option(self::OPTION, 'k');
-        $this->set_option('website_watchdog_api_key_verified', true);
+        $this->set_option('aidly_website_watchdog_api_key_verified', true);
         $this->assert_same('', $this->output('render_verification_notice'), 'verified key');
 
         $this->set_option(self::OPTION, '');
-        $this->set_option('website_watchdog_api_key_verified', false);
+        $this->set_option('aidly_website_watchdog_api_key_verified', false);
         $this->assert_same('', $this->output('render_verification_notice'), 'no key');
 
         $this->set_option(self::OPTION, 'k');
@@ -303,7 +303,7 @@ class SettingsTest extends TestCase
     public function test_storage_failure_notice_explains_database_problem(): void
     {
         $this->as_admin();
-        $this->set_option('website_watchdog_storage_error', 1);
+        $this->set_option('aidly_website_watchdog_storage_error', 1);
 
         $out = $this->output('render_storage_notice');
 
@@ -315,7 +315,7 @@ class SettingsTest extends TestCase
 
     public function test_test_result_notice_renders_escaped(): void
     {
-        $this->set_request(['website_watchdog_test_status' => 'success', 'website_watchdog_test_message' => 'Sent <b>ok</b>']);
+        $this->set_request(['aidly_website_watchdog_test_status' => 'success', 'aidly_website_watchdog_test_message' => 'Sent <b>ok</b>']);
 
         $out = $this->output('render_test_result');
 
@@ -326,7 +326,7 @@ class SettingsTest extends TestCase
 
     public function test_test_result_unknown_status_is_shown_as_error(): void
     {
-        $this->set_request(['website_watchdog_test_status' => 'weird', 'website_watchdog_test_message' => 'x']);
+        $this->set_request(['aidly_website_watchdog_test_status' => 'weird', 'aidly_website_watchdog_test_message' => 'x']);
 
         $this->assert_contains('notice-error', $this->output('render_test_result'));
     }
@@ -342,11 +342,11 @@ class SettingsTest extends TestCase
     {
         $out = $this->output('render_test_forms');
 
-        $this->assert_contains('value="website_watchdog_test_event"', $out);
-        $this->assert_contains('value="website_watchdog_test_incident"', $out);
-        $this->assert_contains('value="website_watchdog_test_error_handler"', $out);
-        $this->assert_contains('value="website_watchdog_test_exception_handler"', $out);
-        $this->assert_contains('value="website_watchdog_test_shutdown_handler"', $out);
+        $this->assert_contains('value="aidly_website_watchdog_test_event"', $out);
+        $this->assert_contains('value="aidly_website_watchdog_test_incident"', $out);
+        $this->assert_contains('value="aidly_website_watchdog_test_error_handler"', $out);
+        $this->assert_contains('value="aidly_website_watchdog_test_exception_handler"', $out);
+        $this->assert_contains('value="aidly_website_watchdog_test_shutdown_handler"', $out);
         $this->assert_contains('admin-post.php', $out);
         $this->assert_same(5, substr_count($out, 'name="_wpnonce"'), 'one nonce per form');
         foreach (['info', 'warning', 'error', 'critical'] as $severity) {
@@ -358,9 +358,9 @@ class SettingsTest extends TestCase
     public function test_test_handlers_require_manage_options_and_nonce(): void
     {
         $handlers = [
-            ['handle_test_error_handler', 'website_watchdog_test_error_handler_nonce'],
-            ['handle_test_exception_handler', 'website_watchdog_test_exception_handler_nonce'],
-            ['handle_test_shutdown_handler', 'website_watchdog_test_shutdown_handler_nonce'],
+            ['handle_test_error_handler', 'aidly_website_watchdog_test_error_handler_nonce'],
+            ['handle_test_exception_handler', 'aidly_website_watchdog_test_exception_handler_nonce'],
+            ['handle_test_shutdown_handler', 'aidly_website_watchdog_test_shutdown_handler_nonce'],
         ];
 
         foreach ($handlers as [$method, $nonce_action]) {
@@ -378,11 +378,11 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_error_handler_nonce');
+        $this->post_with_nonce('aidly_website_watchdog_test_error_handler_nonce');
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_error_handler']);
 
-        $this->assert_same('success', $redirect['query']['website_watchdog_test_status']);
+        $this->assert_same('success', $redirect['query']['aidly_website_watchdog_test_status']);
         $payload = $this->last_local_payload('incidents');
         $this->assert_same('php_error', $payload['error_type']);
         $this->assert_contains('simulated PHP error handler event', $payload['details']);
@@ -392,11 +392,11 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_exception_handler_nonce');
+        $this->post_with_nonce('aidly_website_watchdog_test_exception_handler_nonce');
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_exception_handler']);
 
-        $this->assert_same('success', $redirect['query']['website_watchdog_test_status']);
+        $this->assert_same('success', $redirect['query']['aidly_website_watchdog_test_status']);
         $payload = $this->last_local_payload('incidents');
         $this->assert_same('RuntimeException', $payload['error_type']);
         $this->assert_contains('simulated exception handler event', $payload['details']);
@@ -406,11 +406,11 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_shutdown_handler_nonce');
+        $this->post_with_nonce('aidly_website_watchdog_test_shutdown_handler_nonce');
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_shutdown_handler']);
 
-        $this->assert_same('success', $redirect['query']['website_watchdog_test_status']);
+        $this->assert_same('success', $redirect['query']['aidly_website_watchdog_test_status']);
         $payload = $this->last_local_payload('incidents');
         $this->assert_same('php_fatal', $payload['error_type']);
         $this->assert_contains('simulated shutdown handler event', $payload['details']);
@@ -438,8 +438,8 @@ class SettingsTest extends TestCase
         }
         $this->assert_contains('action="options.php"', $out);
         $this->assert_contains("value='" . self::GROUP . "'", $out);
-        $this->assert_contains('website_watchdog_settings_nonce', $out);
-        $this->assert_contains('name="website_watchdog_api_key"', $out);
+        $this->assert_contains('aidly_website_watchdog_settings_nonce', $out);
+        $this->assert_contains('name="aidly_website_watchdog_api_key"', $out);
     }
 
     public function test_settings_page_unknown_tab_falls_back_to_settings(): void
@@ -448,20 +448,20 @@ class SettingsTest extends TestCase
         $this->register_settings();
         $this->set_request(['tab' => 'nonsense']);
 
-        $this->assert_contains('name="website_watchdog_api_key"', $this->output('render_page'));
+        $this->assert_contains('name="aidly_website_watchdog_api_key"', $this->output('render_page'));
     }
 
     public function test_settings_page_test_tab(): void
     {
         $this->as_admin();
-        $this->set_request(['tab' => 'test', 'website_watchdog_test_status' => 'success', 'website_watchdog_test_message' => 'Done']);
+        $this->set_request(['tab' => 'test', 'aidly_website_watchdog_test_status' => 'success', 'aidly_website_watchdog_test_message' => 'Done']);
 
         $out = $this->output('render_page');
 
         $this->assert_contains('Custom Event', $out);
         $this->assert_contains('Custom Incident', $out);
         $this->assert_contains('Done', $out);
-        $this->assert_not_contains('name="website_watchdog_api_key"', $out);
+        $this->assert_not_contains('name="aidly_website_watchdog_api_key"', $out);
     }
 
     public function test_settings_page_incidents_tab(): void
@@ -541,7 +541,7 @@ class SettingsTest extends TestCase
         $this->assert_contains('Potentially related:', $out);
         $this->assert_contains('event_id=', $out);
         $this->assert_contains('name="revision"', $out);
-        $this->assert_contains('website_watchdog_incident_status', $out);
+        $this->assert_contains('aidly_website_watchdog_incident_status', $out);
         $this->assert_not_contains('Failure <script>', $out);
     }
 
@@ -573,7 +573,7 @@ class SettingsTest extends TestCase
         $this->as_admin();
         $this->use_notification_method('cloud');
         $this->set_option(self::OPTION, 'k');
-        $this->set_option('website_watchdog_api_key_verified', false);
+        $this->set_option('aidly_website_watchdog_api_key_verified', false);
         $this->register_settings();
 
         $this->assert_contains('this API key is not verified', $this->output('render_page'));
@@ -584,7 +584,7 @@ class SettingsTest extends TestCase
     public function test_test_event_requires_manage_options(): void
     {
         $this->as_visitor();
-        $this->post_with_nonce('website_watchdog_test_event_nonce', ['event_action' => 'a', 'event_target' => 't', 'event_message' => 'm']);
+        $this->post_with_nonce('aidly_website_watchdog_test_event_nonce', ['event_action' => 'a', 'event_target' => 't', 'event_message' => 'm']);
 
         $this->expect_die([$this->settings, 'handle_test_event']);
         $this->assert_count(0, $this->http_calls());
@@ -602,7 +602,7 @@ class SettingsTest extends TestCase
     public function test_test_event_rejects_nonce_for_another_action(): void
     {
         $this->as_admin();
-        $this->post_with_nonce('website_watchdog_test_incident_nonce', ['event_action' => 'a', 'event_target' => 't', 'event_message' => 'm']);
+        $this->post_with_nonce('aidly_website_watchdog_test_incident_nonce', ['event_action' => 'a', 'event_target' => 't', 'event_message' => 'm']);
 
         $this->expect_die([$this->settings, 'handle_test_event']);
     }
@@ -611,14 +611,14 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_event_nonce', ['event_action' => 'deploy', 'event_target' => '', 'event_message' => 'm']);
+        $this->post_with_nonce('aidly_website_watchdog_test_event_nonce', ['event_action' => 'deploy', 'event_target' => '', 'event_message' => 'm']);
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_event']);
 
-        $this->assert_same('error', $redirect['query']['website_watchdog_test_status']);
-        $this->assert_same('event', $redirect['query']['website_watchdog_test']);
+        $this->assert_same('error', $redirect['query']['aidly_website_watchdog_test_status']);
+        $this->assert_same('event', $redirect['query']['aidly_website_watchdog_test']);
         $this->assert_same('test', $redirect['query']['tab']);
-        $this->assert_same('website-watchdog-settings', $redirect['query']['page']);
+        $this->assert_same('aidly-website-watchdog-settings', $redirect['query']['page']);
         $this->assert_count(0, $this->http_calls());
     }
 
@@ -626,7 +626,7 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_event_nonce', [
+        $this->post_with_nonce('aidly_website_watchdog_test_event_nonce', [
             'event_action' => 'Deploy Done!',
             'event_target' => '<i>Production</i>',
             'event_message' => 'Release <b>2.0</b>',
@@ -634,7 +634,7 @@ class SettingsTest extends TestCase
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_event']);
 
-        $this->assert_same('success', $redirect['query']['website_watchdog_test_status']);
+        $this->assert_same('success', $redirect['query']['aidly_website_watchdog_test_status']);
         $payload = $this->last_local_payload('changes');
         $this->assert_same('deploydone', $payload['action']);
         $this->assert_same('Production', $payload['target']);
@@ -645,17 +645,17 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         delete_option(self::OPTION);
-        $this->post_with_nonce('website_watchdog_test_event_nonce', ['event_action' => 'a', 'event_target' => 't', 'event_message' => 'm']);
+        $this->post_with_nonce('aidly_website_watchdog_test_event_nonce', ['event_action' => 'a', 'event_target' => 't', 'event_message' => 'm']);
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_event']);
 
-        $this->assert_same('success', $redirect['query']['website_watchdog_test_status']);
+        $this->assert_same('success', $redirect['query']['aidly_website_watchdog_test_status']);
     }
 
     public function test_test_incident_requires_manage_options_and_nonce(): void
     {
         $this->as_visitor();
-        $this->post_with_nonce('website_watchdog_test_incident_nonce', ['incident_details' => 'x']);
+        $this->post_with_nonce('aidly_website_watchdog_test_incident_nonce', ['incident_details' => 'x']);
         $this->expect_die([$this->settings, 'handle_test_incident']);
 
         $this->as_admin();
@@ -668,12 +668,12 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_incident_nonce', ['incident_details' => '   ']);
+        $this->post_with_nonce('aidly_website_watchdog_test_incident_nonce', ['incident_details' => '   ']);
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_incident']);
 
-        $this->assert_same('error', $redirect['query']['website_watchdog_test_status']);
-        $this->assert_same('incident', $redirect['query']['website_watchdog_test']);
+        $this->assert_same('error', $redirect['query']['aidly_website_watchdog_test_status']);
+        $this->assert_same('incident', $redirect['query']['aidly_website_watchdog_test']);
         $this->assert_count(0, $this->http_calls());
     }
 
@@ -681,7 +681,7 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_incident_nonce', [
+        $this->post_with_nonce('aidly_website_watchdog_test_incident_nonce', [
             'incident_details' => 'Disk almost full',
             'incident_severity' => 'critical',
             'incident_source' => 'monitor',
@@ -689,7 +689,7 @@ class SettingsTest extends TestCase
 
         $redirect = $this->expect_redirect([$this->settings, 'handle_test_incident']);
 
-        $this->assert_same('success', $redirect['query']['website_watchdog_test_status']);
+        $this->assert_same('success', $redirect['query']['aidly_website_watchdog_test_status']);
         $body = $this->last_local_payload('incidents');
         $this->assert_same('Disk almost full', $body['details']);
         $this->assert_same('critical', $body['severity']);
@@ -700,7 +700,7 @@ class SettingsTest extends TestCase
     {
         $this->as_admin();
         $this->configure_verified_key();
-        $this->post_with_nonce('website_watchdog_test_incident_nonce', ['incident_details' => 'x', 'incident_severity' => 'bogus', 'incident_source' => '']);
+        $this->post_with_nonce('aidly_website_watchdog_test_incident_nonce', ['incident_details' => 'x', 'incident_severity' => 'bogus', 'incident_source' => '']);
 
         $this->expect_redirect([$this->settings, 'handle_test_incident']);
 

@@ -67,12 +67,12 @@ class Client
      */
     public function verify(): ?bool
     {
-        $result = $this->check_key((string) get_option('website_watchdog_api_key', ''));
+        $result = $this->check_key((string) get_option('aidly_website_watchdog_api_key', ''));
 
         if (null !== $result['valid']) {
-            update_option('website_watchdog_api_key_verified', $result['valid'], false);
+            update_option('aidly_website_watchdog_api_key_verified', $result['valid'], false);
             if ($result['valid']) {
-                update_option('website_watchdog_site_id', $result['site_id']);
+                update_option('aidly_website_watchdog_site_id', $result['site_id']);
             } else {
                 if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
                     error_log('Site API key rejected; event delivery paused. ' . $result['error']); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -109,13 +109,13 @@ class Client
             return false;
         }
 
-        $api_key = get_option('website_watchdog_api_key', '');
+        $api_key = get_option('aidly_website_watchdog_api_key', '');
         if ('' === $api_key) {
             return false;
         }
 
         // Unverified key: keep the event; Queue::flush() re-verifies before retrying.
-        if (!get_option('website_watchdog_api_key_verified', false)) {
+        if (!get_option('aidly_website_watchdog_api_key_verified', false)) {
             if ($queue_on_failure) {
                 (new Queue())->add($sanitized);
             }
@@ -162,7 +162,7 @@ class Client
 
         $response = wp_remote_post(WEBSITE_WATCHDOG_API_URL . $endpoint, [
             'headers' => [
-                'Authorization' => 'Bearer ' . get_option('website_watchdog_api_key', ''),
+                'Authorization' => 'Bearer ' . get_option('aidly_website_watchdog_api_key', ''),
                 'Content-Type' => 'application/json',
             ],
             'body' => wp_json_encode($payload),
@@ -189,7 +189,7 @@ class Client
         }
 
         if (401 === $code) {
-            update_option('website_watchdog_api_key_verified', false, false);
+            update_option('aidly_website_watchdog_api_key_verified', false, false);
             if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
                 error_log('Unauthorized site API key; event delivery paused.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
@@ -208,7 +208,7 @@ class Client
 
     private function cloud_delivery_enabled(): bool
     {
-        return 'cloud' === get_option('website_watchdog_notification_method', 'email');
+        return 'cloud' === get_option('aidly_website_watchdog_notification_method', 'email');
     }
 
     private function is_legacy_incident(array $payload, string $endpoint): bool
@@ -247,7 +247,7 @@ class Client
             return false;
         }
         parse_str($url['query'], $query);
-        if (count(explode('&', $url['query'])) !== 3 || count($query) !== 3 || ($query['page'] ?? null) !== 'website-watchdog-settings'
+        if (count(explode('&', $url['query'])) !== 3 || count($query) !== 3 || ($query['page'] ?? null) !== 'aidly-website-watchdog-settings'
             || ($query['tab'] ?? null) !== 'incidents' || ($query['incident_id'] ?? null) !== $payload['local_id']) {
             return false;
         }

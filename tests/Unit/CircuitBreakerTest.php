@@ -26,21 +26,21 @@ class CircuitBreakerTest extends TestCase
         }
 
         $this->assertFalse($breaker->is_allowed());
-        $this->assertTrue(WPState::$transients['website_watchdog_cooldown']);
+        $this->assertTrue(WPState::$transients['aidly_website_watchdog_cooldown']);
         $this->assertFalse($breaker->is_allowed());
     }
 
     public function test_old_timestamps_are_discarded(): void
     {
-        WPState::$transients['website_watchdog_rate_limit_count'] = array_fill(0, 50, time() - 3600);
+        WPState::$transients['aidly_website_watchdog_rate_limit_count'] = array_fill(0, 50, time() - 3600);
 
         $this->assertTrue((new CircuitBreaker())->is_allowed());
-        $this->assertCount(1, WPState::$transients['website_watchdog_rate_limit_count']);
+        $this->assertCount(1, WPState::$transients['aidly_website_watchdog_rate_limit_count']);
     }
 
     public function test_active_cooldown_blocks_immediately(): void
     {
-        WPState::$transients['website_watchdog_cooldown'] = true;
+        WPState::$transients['aidly_website_watchdog_cooldown'] = true;
 
         $this->assertFalse((new CircuitBreaker())->is_allowed());
     }

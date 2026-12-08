@@ -52,14 +52,14 @@ class Plugin
         }
 
         wp_enqueue_script(
-            'website-watchdog-frontend',
-            plugins_url('assets/js/website-watchdog-frontend.js', WEBSITE_WATCHDOG_PATH . 'website-watchdog.php'),
+            'aidly-website-watchdog-frontend',
+            plugins_url('assets/js/aidly-website-watchdog-frontend.js', WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php'),
             [],
             WEBSITE_WATCHDOG_VERSION,
             true
         );
-        wp_localize_script('website-watchdog-frontend', 'websiteWatchdogFrontend', [
-            'endpoint' => rest_url('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION . '/js-error'),
+        wp_localize_script('aidly-website-watchdog-frontend', 'aidlyWebsiteWatchdogFrontend', [
+            'endpoint' => rest_url('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION . '/js-error'),
             'nonce' => wp_create_nonce('wp_rest'),
         ]);
     }

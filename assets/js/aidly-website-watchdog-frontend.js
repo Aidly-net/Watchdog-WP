@@ -1,6 +1,6 @@
 (function () {
     if (!window || !navigator || !window.location) { return; }
-    var endpoint = websiteWatchdogFrontend.endpoint;
+    var endpoint = aidlyWebsiteWatchdogFrontend.endpoint;
     var ignored = /chrome-extension|moz-extension|safari-extension|edge-extension|script error|ResizeObserver loop|csp/i;
     var maxBodyBytes = 16384;
     function jsonBytes(value) {
@@ -53,7 +53,7 @@
             if (typeof fetch === 'function') {
                 fetch(endpoint, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': websiteWatchdogFrontend.nonce },
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': aidlyWebsiteWatchdogFrontend.nonce },
                     body: JSON.stringify(payload),
                     keepalive: true
                 }).then(function (response) {

@@ -16,9 +16,9 @@ abstract class TestCase extends BaseTestCase
 
     protected function configureVerifiedKey(string $key = 'secret-key'): void
     {
-        WPState::$options['website_watchdog_api_key'] = $key;
-        WPState::$options['website_watchdog_api_key_verified'] = true;
-        WPState::$options['website_watchdog_site_id'] = 'site_1';
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_api_key'] = $key;
+        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
+        WPState::$options['aidly_website_watchdog_site_id'] = 'site_1';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
     }
 }

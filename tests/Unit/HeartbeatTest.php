@@ -12,20 +12,20 @@ class HeartbeatTest extends TestCase
     {
         (new Heartbeat())->register();
 
-        $this->assertArrayHasKey('website_watchdog_retry_queue', WPState::$scheduled);
-        $this->assertArrayHasKey('website_watchdog_heartbeat', WPState::$scheduled);
+        $this->assertArrayHasKey('aidly_website_watchdog_retry_queue', WPState::$scheduled);
+        $this->assertArrayHasKey('aidly_website_watchdog_heartbeat', WPState::$scheduled);
         $this->assertArrayHasKey('cron_schedules', WPState::$filters);
-        $this->assertArrayHasKey('website_watchdog_retry_queue', WPState::$actions);
-        $this->assertArrayHasKey('website_watchdog_heartbeat', WPState::$actions);
+        $this->assertArrayHasKey('aidly_website_watchdog_retry_queue', WPState::$actions);
+        $this->assertArrayHasKey('aidly_website_watchdog_heartbeat', WPState::$actions);
     }
 
     public function test_register_does_not_reschedule_existing_events(): void
     {
-        WPState::$scheduled['website_watchdog_heartbeat'] = 123;
+        WPState::$scheduled['aidly_website_watchdog_heartbeat'] = 123;
 
         (new Heartbeat())->register();
 
-        $this->assertSame(123, WPState::$scheduled['website_watchdog_heartbeat']);
+        $this->assertSame(123, WPState::$scheduled['aidly_website_watchdog_heartbeat']);
     }
 
     public function test_register_schedule_adds_15_minute_interval_once(): void
@@ -57,13 +57,13 @@ class HeartbeatTest extends TestCase
     public function test_run_queue_flush_delivers_queued_events(): void
     {
         $this->configureVerifiedKey();
-        WPState::$options['website_watchdog_offline_queue'] = [['n' => 1]];
+        WPState::$options['aidly_website_watchdog_offline_queue'] = [['n' => 1]];
         WPState::$remote_handler = static function () {
             return ['response' => ['code' => 200], 'body' => '{"data":{"site_id":"site_1"}}'];
         };
 
         (new Heartbeat())->run_queue_flush();
 
-        $this->assertArrayNotHasKey('website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
     }
 }

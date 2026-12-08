@@ -19,9 +19,9 @@ class LocalFallbackTest extends TestCase
         if (!defined('ARRAY_A')) {
             define('ARRAY_A', 'ARRAY_A');
         }
-        WPState::$options['website_watchdog_local_schema_version'] = '4';
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
-        WPState::$options['website_watchdog_notification_email'] = 'alerts@example.com';
+        WPState::$options['aidly_website_watchdog_local_schema_version'] = '4';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_notification_email'] = 'alerts@example.com';
         $GLOBALS['wpdb'] = new FallbackDatabase();
     }
 
@@ -57,7 +57,7 @@ class LocalFallbackTest extends TestCase
         $this->assertSame('alerts@example.com', WPState::$mail_calls[0]['to']);
         $this->assertStringContainsString('Severity: critical', WPState::$mail_calls[0]['message']);
         $this->assertStringNotContainsString('PRIVATE', WPState::$mail_calls[0]['message']);
-        $this->assertNotEmpty(WPState::$scheduled['website_watchdog_flush_local']);
+        $this->assertNotEmpty(WPState::$scheduled['aidly_website_watchdog_flush_local']);
     }
 
     public function test_expiry_fallback_is_validated_and_deduplicated(): void

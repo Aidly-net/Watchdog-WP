@@ -16,19 +16,19 @@
 
 defined('ABSPATH') || exit;
 
-$website_watchdog_compatibility_error = null;
+$aidly_website_watchdog_compatibility_error = null;
 if (version_compare(PHP_VERSION, '7.4', '<')) {
-    $website_watchdog_compatibility_error = __('Aidly Website Watchdog requires PHP 7.4 or newer.', 'aidly-website-watchdog');
+    $aidly_website_watchdog_compatibility_error = __('Aidly Website Watchdog requires PHP 7.4 or newer.', 'aidly-website-watchdog');
 } elseif (!isset($GLOBALS['wp_version']) || version_compare($GLOBALS['wp_version'], '6.5', '<')) {
-    $website_watchdog_compatibility_error = __('Aidly Website Watchdog requires WordPress 6.5 or newer.', 'aidly-website-watchdog');
+    $aidly_website_watchdog_compatibility_error = __('Aidly Website Watchdog requires WordPress 6.5 or newer.', 'aidly-website-watchdog');
 } elseif (!extension_loaded('json')) {
-    $website_watchdog_compatibility_error = __('Aidly Website Watchdog requires the PHP JSON extension.', 'aidly-website-watchdog');
+    $aidly_website_watchdog_compatibility_error = __('Aidly Website Watchdog requires the PHP JSON extension.', 'aidly-website-watchdog');
 }
 
-if (null !== $website_watchdog_compatibility_error) {
-    add_action('admin_notices', static function () use ($website_watchdog_compatibility_error): void {
+if (null !== $aidly_website_watchdog_compatibility_error) {
+    add_action('admin_notices', static function () use ($aidly_website_watchdog_compatibility_error): void {
         if (current_user_can('activate_plugins')) {
-            echo '<div class="notice notice-error"><p>' . esc_html($website_watchdog_compatibility_error) . '</p></div>';
+            echo '<div class="notice notice-error"><p>' . esc_html($aidly_website_watchdog_compatibility_error) . '</p></div>';
         }
     });
 
@@ -77,8 +77,8 @@ if (defined('WEBSITE_WATCHDOG_SELFTEST') && WEBSITE_WATCHDOG_SELFTEST && is_admi
 
 register_activation_hook(__FILE__, static function (): void {
     (new \WebsiteWatchdog\Agent\Local\Store())->install();
-    if (!get_option('website_watchdog_welcome_completed', false)) {
-        update_option('website_watchdog_welcome_pending', 1, false);
+    if (!get_option('aidly_website_watchdog_welcome_completed', false)) {
+        update_option('aidly_website_watchdog_welcome_pending', 1, false);
     }
 });
 
@@ -91,15 +91,15 @@ add_action('plugins_loaded', static function (): void {
     $plugin->register();
 });
 
-if (!function_exists('website_watchdog_capture_event')) {
-    function website_watchdog_capture_event(string $action, array $details = [], ?string $target = null): bool
+if (!function_exists('aidly_website_watchdog_capture_event')) {
+    function aidly_website_watchdog_capture_event(string $action, array $details = [], ?string $target = null): bool
     {
         return \WebsiteWatchdog\Agent\Api::capture_event($action, $details, $target);
     }
 }
 
-if (!function_exists('website_watchdog_capture_incident')) {
-    function website_watchdog_capture_incident(string $details, string $severity = 'error', ?string $source = null): bool
+if (!function_exists('aidly_website_watchdog_capture_incident')) {
+    function aidly_website_watchdog_capture_incident(string $details, string $severity = 'error', ?string $source = null): bool
     {
         return \WebsiteWatchdog\Agent\Api::capture_incident($details, $severity, $source);
     }

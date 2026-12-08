@@ -4,21 +4,21 @@ namespace WebsiteWatchdog\Agent;
 
 class UsageTelemetry
 {
-    private const REPORT_HOOK = 'website_watchdog_report_usage';
-    private const FORGET_HOOK = 'website_watchdog_forget_usage';
+    private const REPORT_HOOK = 'aidly_website_watchdog_report_usage';
+    private const FORGET_HOOK = 'aidly_website_watchdog_forget_usage';
 
     public static function register(): void
     {
         add_filter('cron_schedules', [self::class, 'add_monthly_schedule']);
         add_action(self::REPORT_HOOK, [self::class, 'send_report']);
         add_action(self::FORGET_HOOK, [self::class, 'forget_report']);
-        add_action('add_option_website_watchdog_usage_telemetry', [self::class, 'consent_added'], 10, 2);
-        add_action('update_option_website_watchdog_usage_telemetry', [self::class, 'consent_updated'], 10, 2);
+        add_action('add_option_aidly_website_watchdog_usage_telemetry', [self::class, 'consent_added'], 10, 2);
+        add_action('update_option_aidly_website_watchdog_usage_telemetry', [self::class, 'consent_updated'], 10, 2);
 
-        if (get_option('website_watchdog_usage_telemetry', false) && !wp_next_scheduled(self::REPORT_HOOK)) {
-            wp_schedule_event(time() + MONTH_IN_SECONDS, 'website_watchdog_monthly', self::REPORT_HOOK);
-        } elseif (!get_option('website_watchdog_usage_telemetry', false)
-            && get_option('website_watchdog_usage_installation_id', '')
+        if (get_option('aidly_website_watchdog_usage_telemetry', false) && !wp_next_scheduled(self::REPORT_HOOK)) {
+            wp_schedule_event(time() + MONTH_IN_SECONDS, 'aidly_website_watchdog_monthly', self::REPORT_HOOK);
+        } elseif (!get_option('aidly_website_watchdog_usage_telemetry', false)
+            && get_option('aidly_website_watchdog_usage_installation_id', '')
             && !wp_next_scheduled(self::FORGET_HOOK)) {
             wp_schedule_single_event(time() + 5, self::FORGET_HOOK);
         }
@@ -26,9 +26,9 @@ class UsageTelemetry
 
     public static function add_monthly_schedule(array $schedules): array
     {
-        $schedules['website_watchdog_monthly'] = [
+        $schedules['aidly_website_watchdog_monthly'] = [
             'interval' => 30 * DAY_IN_SECONDS,
-            'display' => __('Every 30 days', 'website-watchdog'),
+            'display' => __('Every 30 days', 'aidly-website-watchdog'),
         ];
 
         return $schedules;
@@ -36,7 +36,7 @@ class UsageTelemetry
 
     public static function set_consent(bool $consent): void
     {
-        update_option('website_watchdog_usage_telemetry', $consent ? 1 : 0, false);
+        update_option('aidly_website_watchdog_usage_telemetry', $consent ? 1 : 0, false);
     }
 
     public static function consent_added($option, $value): void
@@ -54,7 +54,7 @@ class UsageTelemetry
         if ($consent) {
             wp_clear_scheduled_hook(self::FORGET_HOOK);
             if (!wp_next_scheduled(self::REPORT_HOOK)) {
-                wp_schedule_event(time() + MONTH_IN_SECONDS, 'website_watchdog_monthly', self::REPORT_HOOK);
+                wp_schedule_event(time() + MONTH_IN_SECONDS, 'aidly_website_watchdog_monthly', self::REPORT_HOOK);
             }
             if (!$was_consented) {
                 wp_schedule_single_event(time() + 5, self::REPORT_HOOK);
@@ -63,7 +63,7 @@ class UsageTelemetry
         }
 
         wp_clear_scheduled_hook(self::REPORT_HOOK);
-        if ($was_consented && get_option('website_watchdog_usage_installation_id', '')) {
+        if ($was_consented && get_option('aidly_website_watchdog_usage_installation_id', '')) {
             wp_schedule_single_event(time() + 5, self::FORGET_HOOK);
         }
     }
@@ -75,10 +75,10 @@ class UsageTelemetry
 
     public static function build_report(): array
     {
-        $installation_id = (string) get_option('website_watchdog_usage_installation_id', '');
+        $installation_id = (string) get_option('aidly_website_watchdog_usage_installation_id', '');
         if ('' === $installation_id) {
             $installation_id = wp_generate_uuid4();
-            update_option('website_watchdog_usage_installation_id', $installation_id, false);
+            update_option('aidly_website_watchdog_usage_installation_id', $installation_id, false);
         }
 
         return [
@@ -86,15 +86,15 @@ class UsageTelemetry
             'wordpress_version' => sanitize_text_field((string) get_bloginfo('version')),
             'plugin_version' => WEBSITE_WATCHDOG_VERSION,
             'php_version' => PHP_VERSION,
-            'cloud_connected' => 'cloud' === get_option('website_watchdog_notification_method', 'email')
-                && '' !== (string) get_option('website_watchdog_api_key', '')
-                && (bool) get_option('website_watchdog_api_key_verified', false),
+            'cloud_connected' => 'cloud' === get_option('aidly_website_watchdog_notification_method', 'email')
+                && '' !== (string) get_option('aidly_website_watchdog_api_key', '')
+                && (bool) get_option('aidly_website_watchdog_api_key_verified', false),
         ];
     }
 
     public static function send_report(): void
     {
-        if (!get_option('website_watchdog_usage_telemetry', false)) {
+        if (!get_option('aidly_website_watchdog_usage_telemetry', false)) {
             return;
         }
 
@@ -114,8 +114,8 @@ class UsageTelemetry
 
     public static function forget_report(): void
     {
-        $installation_id = (string) get_option('website_watchdog_usage_installation_id', '');
-        if ('' === $installation_id || get_option('website_watchdog_usage_telemetry', false)) {
+        $installation_id = (string) get_option('aidly_website_watchdog_usage_installation_id', '');
+        if ('' === $installation_id || get_option('aidly_website_watchdog_usage_telemetry', false)) {
             return;
         }
 

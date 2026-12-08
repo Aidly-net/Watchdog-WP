@@ -11,17 +11,17 @@ class IncidentEndpoint
     public function register(): void
     {
         add_action('rest_api_init', function (): void {
-            register_rest_route('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/incidents/(?P<id>[0-9a-f-]{36})/status', [
+            register_rest_route('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/incidents/(?P<id>[0-9a-f-]{36})/status', [
                 'methods' => 'POST',
                 'callback' => [$this, 'update'],
                 'permission_callback' => [new HealthEndpoint(), 'authorize'],
             ]);
-            register_rest_route('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/incident-alerts/(?P<event_id>[0-9a-f-]{36})/fallback', [
+            register_rest_route('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/incident-alerts/(?P<event_id>[0-9a-f-]{36})/fallback', [
                 'methods' => 'POST',
                 'callback' => [$this, 'fallback'],
                 'permission_callback' => [new HealthEndpoint(), 'authorize'],
             ]);
-            register_rest_route('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/expiry-alerts/(?P<event_id>[0-9a-f-]{36})/fallback', [
+            register_rest_route('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/expiry-alerts/(?P<event_id>[0-9a-f-]{36})/fallback', [
                 'methods' => 'POST',
                 'callback' => [$this, 'expiry_fallback'],
                 'permission_callback' => [new HealthEndpoint(), 'authorize'],

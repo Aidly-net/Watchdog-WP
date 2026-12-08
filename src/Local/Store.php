@@ -18,9 +18,9 @@ class Store
     public function install(): bool
     {
         global $wpdb;
-        if (self::VERSION === get_option('website_watchdog_local_schema_version')) {
-            if (get_option('website_watchdog_storage_error', false)) {
-                delete_option('website_watchdog_storage_error');
+        if (self::VERSION === get_option('aidly_website_watchdog_local_schema_version')) {
+            if (get_option('aidly_website_watchdog_storage_error', false)) {
+                delete_option('aidly_website_watchdog_storage_error');
             }
             return true;
         }
@@ -85,15 +85,15 @@ class Store
             return $this->installation_failed('Website Watchdog could not update local storage.');
         }
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.SchemaChange
-        update_option('website_watchdog_local_schema_version', self::VERSION, false);
-        delete_option('website_watchdog_storage_error');
+        update_option('aidly_website_watchdog_local_schema_version', self::VERSION, false);
+        delete_option('aidly_website_watchdog_storage_error');
         return true;
     }
 
     private function installation_failed(string $message): bool
     {
         error_log($message); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-        update_option('website_watchdog_storage_error', 1, false);
+        update_option('aidly_website_watchdog_storage_error', 1, false);
 
         return false;
     }
@@ -150,7 +150,7 @@ class Store
             error_log('Website Watchdog could not save a local incident.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
         }
-        $cloud_delivery = 'cloud' === get_option('website_watchdog_notification_method', 'email');
+        $cloud_delivery = 'cloud' === get_option('aidly_website_watchdog_notification_method', 'email');
         $notify = 1 === $inserted;
         $sync = $cloud_delivery && $notify;
         if (!$notify) {
@@ -262,7 +262,7 @@ class Store
             'mute_future' => (bool) $incident['mute_future'],
             'last_seen_at' => gmdate('c', $time),
             'incident_url' => add_query_arg([
-                'page' => 'website-watchdog-settings', 'tab' => 'incidents', 'incident_id' => $incident['id'],
+                'page' => 'aidly-website-watchdog-settings', 'tab' => 'incidents', 'incident_id' => $incident['id'],
             ], admin_url('admin.php')),
             'recent_changes' => $changes,
             'notify' => $notify,
@@ -305,23 +305,23 @@ class Store
 
     private function schedule_flush(): void
     {
-        if (!wp_next_scheduled('website_watchdog_flush_local')) {
-            wp_schedule_single_event(time() + 10, 'website_watchdog_flush_local');
+        if (!wp_next_scheduled('aidly_website_watchdog_flush_local')) {
+            wp_schedule_single_event(time() + 10, 'aidly_website_watchdog_flush_local');
         }
     }
 
     private function deliver_now(string $event_id): bool
     {
         global $wpdb;
-        if ('' === (string) get_option('website_watchdog_api_key', '')
-            || !get_option('website_watchdog_api_key_verified', false)) {
+        if ('' === (string) get_option('aidly_website_watchdog_api_key', '')
+            || !get_option('aidly_website_watchdog_api_key_verified', false)) {
             return false;
         }
         $state = new DeliveryState();
         if ($state->is_backing_off()) {
             return false;
         }
-        if (self::$delivery_active || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
+        if (self::$delivery_active || 'cloud' !== get_option('aidly_website_watchdog_notification_method', 'email')
             || !$this->acquire_delivery_lock()) {
             return true;
         }
@@ -367,7 +367,7 @@ class Store
         global $wpdb;
         $marker = null;
         if (null !== $expiry) {
-            if ('cloud' !== get_option('website_watchdog_notification_method', 'email')
+            if ('cloud' !== get_option('aidly_website_watchdog_notification_method', 'email')
                 || !isset($expiry['kind'], $expiry['expires_at'])
                 || !in_array($expiry['kind'], ['ssl', 'domain'], true) || !is_string($expiry['expires_at'])) {
                 return 'invalid';
@@ -533,7 +533,7 @@ class Store
         $row['status'] = $status;
         $row['mute_future'] = 'muted' === $status && $mute_future ? 1 : 0;
         $row['revision'] = $revision + 1;
-        $cloud_delivery = 'cloud' === get_option('website_watchdog_notification_method', 'email');
+        $cloud_delivery = 'cloud' === get_option('aidly_website_watchdog_notification_method', 'email');
         $updated = $wpdb->update($table, [
             'status' => $status, 'mute_future' => $row['mute_future'], 'revision' => $row['revision'],
         ], ['id' => $id], ['%s', '%d', '%d'], ['%s']);
@@ -557,8 +557,8 @@ class Store
     {
         global $wpdb;
         if (self::$delivery_active || !$this->install()
-            || 'cloud' !== get_option('website_watchdog_notification_method', 'email')
-            || '' === (string) get_option('website_watchdog_api_key', '')) {
+            || 'cloud' !== get_option('aidly_website_watchdog_notification_method', 'email')
+            || '' === (string) get_option('aidly_website_watchdog_api_key', '')) {
             return;
         }
         $state = new DeliveryState();

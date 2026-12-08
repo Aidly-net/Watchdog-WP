@@ -29,7 +29,7 @@ class EnvironmentTest extends TestCase
                 $files[] = $file->getPathname();
             }
         }
-        $files[] = WEBSITE_WATCHDOG_PATH . 'website-watchdog.php';
+        $files[] = WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php';
         $files[] = WEBSITE_WATCHDOG_PATH . 'uninstall.php';
 
         return $files;
@@ -51,7 +51,7 @@ class EnvironmentTest extends TestCase
 
     public function test_plugin_header_declares_platform_requirements(): void
     {
-        $plugin = (string) file_get_contents(WEBSITE_WATCHDOG_PATH . 'website-watchdog.php');
+        $plugin = (string) file_get_contents(WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php');
         $this->assert_same(1, preg_match('/^\s*\*\s*Requires at least:\s*(\S+)/mi', $plugin, $wordpress));
         $this->assert_same(1, preg_match('/^\s*\*\s*Requires PHP:\s*(\S+)/mi', $plugin, $php));
         $this->assert_same($this->readme_field('Requires at least'), $wordpress[1]);
@@ -67,7 +67,7 @@ class EnvironmentTest extends TestCase
 
     public function test_version_is_consistent_across_header_constant_and_readme(): void
     {
-        $header = (string) file_get_contents(WEBSITE_WATCHDOG_PATH . 'website-watchdog.php');
+        $header = (string) file_get_contents(WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php');
         $this->assert_same(1, preg_match('/^\s*\*\s*Version:\s*(\S+)/mi', $header, $m), 'Plugin header must declare a Version');
 
         $this->assert_same($m[1], WEBSITE_WATCHDOG_VERSION, 'Header Version vs WEBSITE_WATCHDOG_VERSION');
@@ -100,13 +100,13 @@ class EnvironmentTest extends TestCase
 
     public function test_assets_exist(): void
     {
-        $this->assert_true(is_readable(WEBSITE_WATCHDOG_PATH . 'assets/js/website-watchdog-frontend.js'), 'Frontend script missing');
+        $this->assert_true(is_readable(WEBSITE_WATCHDOG_PATH . 'assets/js/aidly-website-watchdog-frontend.js'), 'Frontend script missing');
     }
 
     public function test_public_helper_functions_are_defined(): void
     {
-        $this->assert_true(function_exists('website_watchdog_capture_event'));
-        $this->assert_true(function_exists('website_watchdog_capture_incident'));
+        $this->assert_true(function_exists('aidly_website_watchdog_capture_event'));
+        $this->assert_true(function_exists('aidly_website_watchdog_capture_incident'));
     }
 
     public function test_plugin_registers_all_hooks(): void
@@ -115,20 +115,20 @@ class EnvironmentTest extends TestCase
             ['admin_menu', Settings::class],
             ['admin_init', Settings::class],
             ['admin_notices', Settings::class],
-            ['admin_post_website_watchdog_test_event', Settings::class],
-            ['admin_post_website_watchdog_test_incident', Settings::class],
-            ['admin_post_website_watchdog_test_error_handler', Settings::class],
-            ['admin_post_website_watchdog_test_exception_handler', Settings::class],
-            ['admin_post_website_watchdog_test_shutdown_handler', Settings::class],
-            ['admin_post_website_watchdog_incident_status', IncidentsView::class],
+            ['admin_post_aidly_website_watchdog_test_event', Settings::class],
+            ['admin_post_aidly_website_watchdog_test_incident', Settings::class],
+            ['admin_post_aidly_website_watchdog_test_error_handler', Settings::class],
+            ['admin_post_aidly_website_watchdog_test_exception_handler', Settings::class],
+            ['admin_post_aidly_website_watchdog_test_shutdown_handler', Settings::class],
+            ['admin_post_aidly_website_watchdog_incident_status', IncidentsView::class],
             ['admin_enqueue_scripts', Settings::class],
             ['upgrader_process_complete', StateChangeListener::class],
             ['activated_plugin', StateChangeListener::class],
             ['deactivated_plugin', StateChangeListener::class],
             ['switch_theme', StateChangeListener::class],
             ['cron_schedules', Heartbeat::class],
-            ['website_watchdog_retry_queue', Heartbeat::class],
-            ['website_watchdog_heartbeat', Heartbeat::class],
+            ['aidly_website_watchdog_retry_queue', Heartbeat::class],
+            ['aidly_website_watchdog_heartbeat', Heartbeat::class],
             ['wp_enqueue_scripts', Plugin::class],
         ];
 
@@ -139,8 +139,8 @@ class EnvironmentTest extends TestCase
 
     public function test_cron_events_are_scheduled(): void
     {
-        $this->assert_true((bool) wp_next_scheduled('website_watchdog_heartbeat'), 'Heartbeat event is not scheduled');
-        $this->assert_true((bool) wp_next_scheduled('website_watchdog_retry_queue'), 'Retry-queue event is not scheduled');
+        $this->assert_true((bool) wp_next_scheduled('aidly_website_watchdog_heartbeat'), 'Heartbeat event is not scheduled');
+        $this->assert_true((bool) wp_next_scheduled('aidly_website_watchdog_retry_queue'), 'Retry-queue event is not scheduled');
         $this->assert_array_has_key('15minutes', wp_get_schedules());
     }
 
@@ -148,8 +148,8 @@ class EnvironmentTest extends TestCase
     {
         $routes = rest_get_server()->get_routes();
 
-        $this->assert_array_has_key('/website-watchdog/v1/health', $routes);
-        $this->assert_array_has_key('/website-watchdog/v1/js-error', $routes);
+        $this->assert_array_has_key('/aidly-website-watchdog/v1/health', $routes);
+        $this->assert_array_has_key('/aidly-website-watchdog/v1/js-error', $routes);
     }
 
     public function test_php_error_handlers_are_installed(): void

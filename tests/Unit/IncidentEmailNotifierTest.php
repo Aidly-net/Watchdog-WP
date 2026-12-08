@@ -10,7 +10,7 @@ class IncidentEmailNotifierTest extends TestCase
 {
     public function test_sends_only_minimal_incident_information(): void
     {
-        WPState::$options['website_watchdog_notification_email'] = 'alerts@example.com';
+        WPState::$options['aidly_website_watchdog_notification_email'] = 'alerts@example.com';
         $incident = [
             'id' => '12345678-1234-1234-1234-123456789abc',
             'payload' => wp_json_encode([
@@ -31,20 +31,20 @@ class IncidentEmailNotifierTest extends TestCase
 
     public function test_does_not_send_with_invalid_recipient_or_in_cloud_mode(): void
     {
-        WPState::$options['website_watchdog_notification_email'] = 'not-an-email';
+        WPState::$options['aidly_website_watchdog_notification_email'] = 'not-an-email';
         $incident = ['id' => '12345678-1234-1234-1234-123456789abc', 'payload' => '{}'];
 
         $this->assertFalse((new IncidentEmailNotifier())->send($incident));
-        WPState::$options['website_watchdog_notification_email'] = 'alerts@example.com';
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_notification_email'] = 'alerts@example.com';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
         $this->assertFalse((new IncidentEmailNotifier())->send($incident));
         $this->assertSame([], WPState::$mail_calls);
     }
 
     public function test_cloud_fallback_uses_the_configured_recipient(): void
     {
-        WPState::$options['website_watchdog_notification_method'] = 'cloud';
-        WPState::$options['website_watchdog_notification_email'] = 'alerts@example.com';
+        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_website_watchdog_notification_email'] = 'alerts@example.com';
         $incident = ['id' => '12345678-1234-1234-1234-123456789abc', 'payload' => '{"severity":"error"}'];
 
         $this->assertTrue((new IncidentEmailNotifier())->send($incident, true));

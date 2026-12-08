@@ -10,7 +10,7 @@ class IncidentsViewTest extends TestCase
 {
     public function test_empty_history_does_not_require_a_key(): void
     {
-        delete_option('website_watchdog_api_key');
+        delete_option('aidly_website_watchdog_api_key');
         $out = $this->capture([new IncidentsView(), 'render']);
         $this->assert_contains('No incident history available yet.', $out);
         $this->assert_count(0, $this->http_calls());

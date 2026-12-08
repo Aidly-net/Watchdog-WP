@@ -48,30 +48,30 @@ final class Sandbox
 {
     const TEST_IP = '192.0.2.77';
     const OPTIONS = [
-        'website_watchdog_api_key',
-        'website_watchdog_api_key_verified',
-        'website_watchdog_site_id',
-        'website_watchdog_offline_queue',
-        'website_watchdog_notification_email',
-        'website_watchdog_notification_method',
-        'website_watchdog_local_schema_version',
-        'website_watchdog_storage_error',
-        'website_watchdog_welcome_pending',
+        'aidly_website_watchdog_api_key',
+        'aidly_website_watchdog_api_key_verified',
+        'aidly_website_watchdog_site_id',
+        'aidly_website_watchdog_offline_queue',
+        'aidly_website_watchdog_notification_email',
+        'aidly_website_watchdog_notification_method',
+        'aidly_website_watchdog_local_schema_version',
+        'aidly_website_watchdog_storage_error',
+        'aidly_website_watchdog_welcome_pending',
     ];
     const TRANSIENTS = [
-        'website_watchdog_cooldown',
-        'website_watchdog_rate_limit_count',
-        'website_watchdog_js_seen',
-        'website_watchdog_backoff',
-        'website_watchdog_delivery_failures',
-        'website_watchdog_event_seen',
+        'aidly_website_watchdog_cooldown',
+        'aidly_website_watchdog_rate_limit_count',
+        'aidly_website_watchdog_js_seen',
+        'aidly_website_watchdog_backoff',
+        'aidly_website_watchdog_delivery_failures',
+        'aidly_website_watchdog_event_seen',
     ];
     const GLOBALS_TO_RESTORE = [
         'menu', 'submenu', 'admin_page_hooks', 'wp_settings_sections', 'wp_settings_fields',
         'wp_registered_settings', 'wp_settings_errors',
     ];
     const DIE_HOOKS = ['wp_die_handler', 'wp_die_ajax_handler', 'wp_die_json_handler', 'wp_die_jsonp_handler', 'wp_die_xmlrpc_handler', 'wp_die_xml_handler'];
-    const PRE_UPDATE_HOOK = 'pre_update_option_website_watchdog_api_key';
+    const PRE_UPDATE_HOOK = 'pre_update_option_aidly_website_watchdog_api_key';
 
     public static $http_calls = [];
     public static $http_handler = null;
@@ -94,10 +94,10 @@ final class Sandbox
 
     private static function js_transients(): array
     {
-        $transients = ['website_watchdog_js_site_rate'];
+        $transients = ['aidly_website_watchdog_js_site_rate'];
         foreach ([self::TEST_IP, '192.0.2.78', '192.0.2.79'] as $address) {
-            $transients[] = 'website_watchdog_js_rate_' . md5($address);
-            $transients[] = 'website_watchdog_js_unique_rate_' . md5($address);
+            $transients[] = 'aidly_website_watchdog_js_rate_' . md5($address);
+            $transients[] = 'aidly_website_watchdog_js_unique_rate_' . md5($address);
         }
         return $transients;
     }
@@ -165,7 +165,7 @@ final class Sandbox
 
         add_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999, 3);
         add_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX, 2);
-        add_filter('pre_option_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
+        add_filter('pre_option_aidly_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
         add_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999, 2);
         foreach (self::DIE_HOOKS as $hook) {
             add_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -181,7 +181,7 @@ final class Sandbox
         restore_error_handler();
         remove_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999);
         remove_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX);
-        remove_filter('pre_option_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
+        remove_filter('pre_option_aidly_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
         remove_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999);
         foreach (self::DIE_HOOKS as $hook) {
             remove_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -459,9 +459,9 @@ abstract class TestCase
 
     protected function configure_verified_key(string $key = 'selftest-key'): void
     {
-        $this->set_option('website_watchdog_api_key', $key);
-        $this->set_option('website_watchdog_api_key_verified', true);
-        $this->set_option('website_watchdog_site_id', 'selftest-site');
+        $this->set_option('aidly_website_watchdog_api_key', $key);
+        $this->set_option('aidly_website_watchdog_api_key_verified', true);
+        $this->set_option('aidly_website_watchdog_site_id', 'selftest-site');
     }
 
     protected function as_admin(): void

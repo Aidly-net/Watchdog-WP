@@ -1,5 +1,5 @@
 {
-    "name": "website-watchdog/agent-plugin",
+    "name": "aidly-website-watchdog/agent-plugin",
     "description": "WordPress Watchdog WordPress Agent plugin",
     "type": "wordpress-plugin",
     "autoload": {

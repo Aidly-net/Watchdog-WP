@@ -10,8 +10,8 @@ class DeliveryState
 {
     public const MAX_DELIVERY_ATTEMPTS = 10;
 
-    private const BACKOFF_KEY = 'website_watchdog_backoff';
-    private const FAILURES_KEY = 'website_watchdog_delivery_failures';
+    private const BACKOFF_KEY = 'aidly_website_watchdog_backoff';
+    private const FAILURES_KEY = 'aidly_website_watchdog_delivery_failures';
     private const BASE_DELAY = 30;
     private const MAX_DELAY = 3600;
     private const FAILURE_MEMORY = 7200;

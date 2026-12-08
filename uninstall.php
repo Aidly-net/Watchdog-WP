@@ -2,40 +2,40 @@
 
 defined('WP_UNINSTALL_PLUGIN') || exit;
 
-function website_watchdog_uninstall(): void
+function aidly_website_watchdog_uninstall(): void
 {
     global $wpdb;
 
     $options = [
-        'website_watchdog_api_key',
-        'website_watchdog_api_key_verified',
-        'website_watchdog_site_id',
-        'website_watchdog_notification_method',
-        'website_watchdog_notification_email',
-        'website_watchdog_offline_queue',
-        'website_watchdog_local_schema_version',
-        'website_watchdog_storage_error',
-        'website_watchdog_welcome_pending',
-        'website_watchdog_welcome_completed',
-        'website_watchdog_usage_telemetry',
-        'website_watchdog_usage_installation_id',
+        'aidly_website_watchdog_api_key',
+        'aidly_website_watchdog_api_key_verified',
+        'aidly_website_watchdog_site_id',
+        'aidly_website_watchdog_notification_method',
+        'aidly_website_watchdog_notification_email',
+        'aidly_website_watchdog_offline_queue',
+        'aidly_website_watchdog_local_schema_version',
+        'aidly_website_watchdog_storage_error',
+        'aidly_website_watchdog_welcome_pending',
+        'aidly_website_watchdog_welcome_completed',
+        'aidly_website_watchdog_usage_telemetry',
+        'aidly_website_watchdog_usage_installation_id',
     ];
 
     foreach ($options as $option) {
         delete_option($option);
     }
 
-    delete_transient('website_watchdog_js_seen');
-    delete_transient('website_watchdog_js_site_rate');
-    delete_transient('website_watchdog_backoff');
-    delete_transient('website_watchdog_delivery_failures');
-    delete_transient('website_watchdog_event_seen');
+    delete_transient('aidly_website_watchdog_js_seen');
+    delete_transient('aidly_website_watchdog_js_site_rate');
+    delete_transient('aidly_website_watchdog_backoff');
+    delete_transient('aidly_website_watchdog_delivery_failures');
+    delete_transient('aidly_website_watchdog_event_seen');
 
     $transient_prefixes = [
-        '_transient_website_watchdog_js_rate_',
-        '_transient_timeout_website_watchdog_js_rate_',
-        '_transient_website_watchdog_js_unique_rate_',
-        '_transient_timeout_website_watchdog_js_unique_rate_',
+        '_transient_aidly_website_watchdog_js_rate_',
+        '_transient_timeout_aidly_website_watchdog_js_rate_',
+        '_transient_aidly_website_watchdog_js_unique_rate_',
+        '_transient_timeout_aidly_website_watchdog_js_unique_rate_',
     ];
 
     foreach ($transient_prefixes as $prefix) {
@@ -48,7 +48,7 @@ function website_watchdog_uninstall(): void
         );
     }
 
-    foreach (['website_watchdog_retry_queue', 'website_watchdog_heartbeat', 'website_watchdog_flush_local', 'website_watchdog_report_usage', 'website_watchdog_forget_usage'] as $hook) {
+    foreach (['aidly_website_watchdog_retry_queue', 'aidly_website_watchdog_heartbeat', 'aidly_website_watchdog_flush_local', 'aidly_website_watchdog_report_usage', 'aidly_website_watchdog_forget_usage'] as $hook) {
         wp_clear_scheduled_hook($hook);
     }
 
@@ -59,12 +59,12 @@ function website_watchdog_uninstall(): void
 }
 
 if (is_multisite()) {
-    $website_watchdog_site_ids = get_sites(['fields' => 'ids', 'number' => 0]);
-    foreach ($website_watchdog_site_ids as $website_watchdog_site_id) {
-        switch_to_blog($website_watchdog_site_id);
-        website_watchdog_uninstall();
+    $aidly_website_watchdog_site_ids = get_sites(['fields' => 'ids', 'number' => 0]);
+    foreach ($aidly_website_watchdog_site_ids as $aidly_website_watchdog_site_id) {
+        switch_to_blog($aidly_website_watchdog_site_id);
+        aidly_website_watchdog_uninstall();
         restore_current_blog();
     }
 } else {
-    website_watchdog_uninstall();
+    aidly_website_watchdog_uninstall();
 }

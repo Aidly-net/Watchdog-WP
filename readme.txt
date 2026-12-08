@@ -67,7 +67,7 @@ Uninstalling the plugin removes its local incident, event, and outbox tables, se
 
 == Installation ==
 
-1. Upload the `website-watchdog` folder to the `/wp-content/plugins/` directory.
+1. Upload the `aidly-website-watchdog` folder to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the 'Plugins' menu in WordPress and complete the welcome screen.
 3. Configure **Website Watchdog > Notification**: enter a recipient e-mail address, and if using Cloud, select Cloud and enter an API key generated in the portal at https://wd.aidly.net/settings/api-keys.
 4. Use **Send Test Data** to record a test event or incident, then inspect **Event History** or **Incident History**. Configure Cloud alert channels in the service when using Cloud mode.

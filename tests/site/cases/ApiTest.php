@@ -23,7 +23,7 @@ class ApiTest extends TestCase
         $this->assert_same('selftest-site', $body['site_id']);
         $this->assert_same('plugin_activated', $body['payload']['action']);
         $this->assert_same('Website Watchdog', $body['payload']['target']);
-        $this->assert_same('website-watchdog', $body['payload']['details']['plugin_slug']);
+        $this->assert_same('aidly-website-watchdog', $body['payload']['details']['plugin_slug']);
     }
 
     public function test_capture_event_nests_details_and_target(): void
@@ -56,7 +56,7 @@ class ApiTest extends TestCase
 
     public function test_capture_event_succeeds_without_api_key(): void
     {
-        delete_option('website_watchdog_api_key');
+        delete_option('aidly_website_watchdog_api_key');
 
         $this->assert_true(Api::capture_event('deploy', [], 'app'));
     }
@@ -75,9 +75,9 @@ class ApiTest extends TestCase
     {
         $this->configure_verified_key();
 
-        $this->assert_true(website_watchdog_capture_event('helper_event', [], 'target'));
+        $this->assert_true(aidly_website_watchdog_capture_event('helper_event', [], 'target'));
         $this->assert_same('helper_event', $this->last_local_payload('changes')['action']);
 
-        $this->assert_true(website_watchdog_capture_incident('helper incident', 'warning'));
+        $this->assert_true(aidly_website_watchdog_capture_incident('helper incident', 'warning'));
     }
 }

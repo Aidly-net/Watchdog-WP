@@ -66,7 +66,7 @@ class StateChangeListenerTest extends TestCase
 
     public function test_plugin_update_reports_the_plugin_name(): void
     {
-        $plugin = plugin_basename(WEBSITE_WATCHDOG_PATH . 'website-watchdog.php');
+        $plugin = plugin_basename(WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php');
 
         $this->listener->handle_upgrader_complete(null, ['type' => 'plugin', 'plugin' => $plugin]);
 
@@ -78,7 +78,7 @@ class StateChangeListenerTest extends TestCase
 
     public function test_plugin_activation_resolves_name_and_slug_from_plugin_header(): void
     {
-        $basename = plugin_basename(WEBSITE_WATCHDOG_PATH . 'website-watchdog.php');
+        $basename = plugin_basename(WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php');
 
         $this->listener->handle_plugin_activation($basename);
 

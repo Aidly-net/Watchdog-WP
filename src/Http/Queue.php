@@ -4,8 +4,8 @@ namespace WebsiteWatchdog\Agent\Http;
 
 class Queue
 {
-    private const TRANSIENT_KEY = 'website_watchdog_offline_queue';
-    private const ITEM_MARKER = '__website_watchdog_queue_item';
+    private const TRANSIENT_KEY = 'aidly_website_watchdog_offline_queue';
+    private const ITEM_MARKER = '__aidly_website_watchdog_queue_item';
     private const MAX_ITEMS = 50;
     private const MAX_BYTES = 262144;
     private const FLUSH_BATCH = 10;
@@ -38,7 +38,7 @@ class Queue
 
         update_option(self::TRANSIENT_KEY, $queue, false);
 
-        if ('cloud' !== get_option('website_watchdog_notification_method', 'email')) {
+        if ('cloud' !== get_option('aidly_website_watchdog_notification_method', 'email')) {
             return $this->payloads($queue);
         }
 

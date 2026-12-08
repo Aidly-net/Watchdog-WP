@@ -9,7 +9,7 @@ use WebsiteWatchdog\Agent\SelfTest\TestCase;
 
 class QueueTest extends TestCase
 {
-    private const KEY = 'website_watchdog_offline_queue';
+    private const KEY = 'aidly_website_watchdog_offline_queue';
 
     public function setUp(): void
     {
@@ -49,7 +49,7 @@ class QueueTest extends TestCase
 
     public function test_flush_keeps_queue_when_key_is_rejected(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
         $this->set_option(self::KEY, [['n' => 1]]);
         $this->mock_http_response(401, '');
 
@@ -61,7 +61,7 @@ class QueueTest extends TestCase
 
     public function test_flush_keeps_queue_when_server_unreachable(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
         $this->set_option(self::KEY, [['n' => 1]]);
         $this->mock_http_error();
 
@@ -71,19 +71,19 @@ class QueueTest extends TestCase
 
     public function test_flush_delivers_and_clears_queue(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
         $this->set_option(self::KEY, [['n' => 1], ['n' => 2]]);
         $this->mock_http_response(200, '{"data":{"site_id":"abc"}}');
 
         $this->assert_same([], (new Queue())->flush());
         $this->assert_same([], get_option(self::KEY, []));
         $this->assert_count(3, $this->http_calls());
-        $this->assert_true((bool) get_option('website_watchdog_api_key_verified'));
+        $this->assert_true((bool) get_option('aidly_website_watchdog_api_key_verified'));
     }
 
     public function test_flush_retains_items_that_fail_delivery(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
         $this->set_option(self::KEY, [['n' => 1]]);
         $this->mock_http(static function (string $url) {
             if (false !== strpos($url, '/sites/verify')) {
@@ -99,7 +99,7 @@ class QueueTest extends TestCase
 
     public function test_flush_drops_event_after_tenth_failed_delivery_attempt(): void
     {
-        $this->set_option('website_watchdog_api_key', 'k');
+        $this->set_option('aidly_website_watchdog_api_key', 'k');
         (new Queue())->add(['n' => 1], DeliveryState::MAX_DELIVERY_ATTEMPTS - 1);
         $this->mock_http(static function (string $url) {
             if (false !== strpos($url, '/sites/verify')) {

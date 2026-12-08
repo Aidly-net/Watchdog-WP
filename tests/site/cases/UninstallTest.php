@@ -29,7 +29,7 @@ class UninstallTest extends TestCase
 
     public function test_uninstall_removes_every_option_the_plugin_stores(): void
     {
-        preg_match_all("/(?:get|update|delete)_option\(\s*'(website_watchdog_[a-z_]+)'/", $this->source(), $matches);
+        preg_match_all("/(?:get|update|delete)_option\(\s*'(aidly_website_watchdog_[a-z_]+)'/", $this->source(), $matches);
         $options = array_unique($matches[1]);
         $this->assert_not_empty($options);
 

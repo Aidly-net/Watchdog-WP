@@ -19,21 +19,21 @@ if (!defined('WEBSITE_WATCHDOG_VERSION')) {
 
 require_once __DIR__ . '/Runner.php';
 
-$website_watchdog_args = isset($args) && is_array($args) ? $args : [];
-$website_watchdog_verbose = in_array('--verbose', $website_watchdog_args, true);
-$website_watchdog_filter = '';
-foreach ($website_watchdog_args as $website_watchdog_arg) {
-    if ('--verbose' !== $website_watchdog_arg) {
-        $website_watchdog_filter = (string) $website_watchdog_arg;
+$aidly_website_watchdog_args = isset($args) && is_array($args) ? $args : [];
+$aidly_website_watchdog_verbose = in_array('--verbose', $aidly_website_watchdog_args, true);
+$aidly_website_watchdog_filter = '';
+foreach ($aidly_website_watchdog_args as $aidly_website_watchdog_arg) {
+    if ('--verbose' !== $aidly_website_watchdog_arg) {
+        $aidly_website_watchdog_filter = (string) $aidly_website_watchdog_arg;
         break;
     }
 }
 
-$website_watchdog_results = \WebsiteWatchdog\Agent\SelfTest\Runner::run($website_watchdog_filter);
-echo \WebsiteWatchdog\Agent\SelfTest\Runner::text($website_watchdog_results, $website_watchdog_verbose);
+$aidly_website_watchdog_results = \WebsiteWatchdog\Agent\SelfTest\Runner::run($aidly_website_watchdog_filter);
+echo \WebsiteWatchdog\Agent\SelfTest\Runner::text($aidly_website_watchdog_results, $aidly_website_watchdog_verbose);
 
-$website_watchdog_summary = \WebsiteWatchdog\Agent\SelfTest\Runner::summarize($website_watchdog_results);
-if ($website_watchdog_summary['fail'] + $website_watchdog_summary['error'] > 0) {
+$aidly_website_watchdog_summary = \WebsiteWatchdog\Agent\SelfTest\Runner::summarize($aidly_website_watchdog_results);
+if ($aidly_website_watchdog_summary['fail'] + $aidly_website_watchdog_summary['error'] > 0) {
     if (class_exists('WP_CLI')) {
         WP_CLI::halt(1);
     }

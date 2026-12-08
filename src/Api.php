@@ -14,13 +14,13 @@ class Api
         }
 
         $event = [
-            'site_id' => get_option('website_watchdog_site_id', ''),
+            'site_id' => get_option('aidly_website_watchdog_site_id', ''),
             'event_type' => 'state_change',
             'timestamp' => gmdate('c'),
             'payload' => [
                 'action' => $event_type,
                 'target' => 'Website Watchdog',
-                'details' => ['plugin_slug' => 'website-watchdog'],
+                'details' => ['plugin_slug' => 'aidly-website-watchdog'],
             ],
         ];
         if (!(new Store())->record_change($event, true)) {
