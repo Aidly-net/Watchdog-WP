@@ -28,6 +28,7 @@ class PluginTest extends TestCase
         $this->configure_verified_key();
         $this->set_option('aidly_incident_alerts_local_schema_version', '0');
         $this->set_option('aidly_incident_alerts_welcome_pending', 0);
+        $this->set_option('aidly_incident_alerts_welcome_completed', 0);
 
         ob_start();
         do_action('activate_' . plugin_basename(AIDLY_INCIDENT_ALERTS_PATH . 'aidly-incident-alerts.php'));
@@ -42,6 +43,11 @@ class PluginTest extends TestCase
             $table = $wpdb->prefix . $name;
             $this->assert_same($table, $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))));
         }
+
+        $this->set_option('aidly_incident_alerts_welcome_completed', 1);
+        $this->set_option('aidly_incident_alerts_welcome_pending', 0);
+        do_action('activate_' . plugin_basename(AIDLY_INCIDENT_ALERTS_PATH . 'aidly-incident-alerts.php'));
+        $this->assert_same(0, get_option('aidly_incident_alerts_welcome_pending'));
     }
 
     public function test_frontend_script_is_enqueued_in_footer_with_plugin_version(): void

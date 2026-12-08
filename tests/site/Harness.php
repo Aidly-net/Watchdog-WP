@@ -57,6 +57,7 @@ final class Sandbox
         'aidly_incident_alerts_local_schema_version',
         'aidly_incident_alerts_storage_error',
         'aidly_incident_alerts_welcome_pending',
+        'aidly_incident_alerts_welcome_completed',
     ];
     const TRANSIENTS = [
         'aidly_incident_alerts_cooldown',

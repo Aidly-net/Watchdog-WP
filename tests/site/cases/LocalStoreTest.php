@@ -29,6 +29,7 @@ class LocalStoreTest extends TestCase
         $this->assert_not_contains('PRIVATE_', Sandbox::$mail_calls[0]['message']);
         $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox');
         $route = '/aidly-incident-alerts/v1/incident-alerts/' . $event_id . '/fallback';
+        $this->as_visitor();
         $this->assert_status($this->rest('POST', $route), 401);
         $this->assert_status($this->rest('POST', $route, ['headers' => ['Authorization' => 'Bearer selftest-key']]), 200);
         $this->assert_count(1, Sandbox::$mail_calls);
@@ -59,6 +60,7 @@ class LocalStoreTest extends TestCase
         $this->configure_verified_key();
         $route = '/aidly-incident-alerts/v1/expiry-alerts/12345678-1234-1234-1234-123456789abc/fallback';
         $body = ['kind' => 'domain', 'expires_at' => '2026-12-10T12:00:00.000Z'];
+        $this->as_visitor();
         $this->assert_status($this->rest('POST', $route, ['json' => $body]), 401);
         $options = ['json' => $body, 'headers' => ['Authorization' => 'Bearer selftest-key']];
         $this->assert_status($this->rest('POST', $route, $options), 200);
@@ -384,6 +386,7 @@ class LocalStoreTest extends TestCase
         $incident = $store->list_incidents(1)[0];
         $route = '/aidly-incident-alerts/v1/incidents/' . $incident['id'] . '/status';
         $body = ['expected_revision' => 1, 'status' => 'resolved', 'mute_future' => false];
+        $this->as_visitor();
         $this->assert_status($this->rest('POST', $route, ['json' => $body]), 401);
         $options = ['json' => $body, 'headers' => ['Authorization' => 'Bearer selftest-key']];
         $this->assert_status($this->rest('POST', $route, $options), 200);
