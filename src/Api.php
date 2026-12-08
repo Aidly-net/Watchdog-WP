@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent;
+namespace AidlyIncidentAlerts\Agent;
 
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Local\Store;
 
 class Api
 {
@@ -14,23 +14,23 @@ class Api
         }
 
         $event = [
-            'site_id' => get_option('aidly_website_watchdog_site_id', ''),
+            'site_id' => get_option('aidly_incident_alerts_site_id', ''),
             'event_type' => 'state_change',
             'timestamp' => gmdate('c'),
             'payload' => [
                 'action' => $event_type,
-                'target' => 'Website Watchdog',
-                'details' => ['plugin_slug' => 'aidly-website-watchdog'],
+                'target' => 'Aidly Incident Alerts',
+                'details' => ['plugin_slug' => 'aidly-incident-alerts'],
             ],
         ];
         if (!(new Store())->record_change($event, true)) {
-            error_log('Website Watchdog could not record a local state change.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('Aidly Incident Alerts could not record a local state change.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
         }
         (new Client())->dispatch($event);
     }
 
     /**
-     * Send a custom state-change event to Website Watchdog (ARCHITECTURE.md 5.1).
+     * Send a custom state-change event to Aidly Incident Alerts (ARCHITECTURE.md 5.1).
      */
     public static function capture_event(string $action, array $details = [], ?string $target = null): bool
     {
@@ -72,7 +72,7 @@ class Api
     }
 
     /**
-     * Send a custom incident to Website Watchdog (ARCHITECTURE.md 5.5).
+     * Send a custom incident to Aidly Incident Alerts (ARCHITECTURE.md 5.5).
      */
     public static function capture_incident(string $details, string $severity = 'error', ?string $source = null): bool
     {

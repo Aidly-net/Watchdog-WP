@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Api;
-use WebsiteWatchdog\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Api;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
 use WPState;
 
 class ApiTest extends TestCase

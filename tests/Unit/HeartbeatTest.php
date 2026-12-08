@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Cron\Heartbeat;
-use WebsiteWatchdog\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Cron\Heartbeat;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
 use WPState;
 
 class HeartbeatTest extends TestCase
@@ -12,20 +12,20 @@ class HeartbeatTest extends TestCase
     {
         (new Heartbeat())->register();
 
-        $this->assertArrayHasKey('aidly_website_watchdog_retry_queue', WPState::$scheduled);
-        $this->assertArrayHasKey('aidly_website_watchdog_heartbeat', WPState::$scheduled);
+        $this->assertArrayHasKey('aidly_incident_alerts_retry_queue', WPState::$scheduled);
+        $this->assertArrayHasKey('aidly_incident_alerts_heartbeat', WPState::$scheduled);
         $this->assertArrayHasKey('cron_schedules', WPState::$filters);
-        $this->assertArrayHasKey('aidly_website_watchdog_retry_queue', WPState::$actions);
-        $this->assertArrayHasKey('aidly_website_watchdog_heartbeat', WPState::$actions);
+        $this->assertArrayHasKey('aidly_incident_alerts_retry_queue', WPState::$actions);
+        $this->assertArrayHasKey('aidly_incident_alerts_heartbeat', WPState::$actions);
     }
 
     public function test_register_does_not_reschedule_existing_events(): void
     {
-        WPState::$scheduled['aidly_website_watchdog_heartbeat'] = 123;
+        WPState::$scheduled['aidly_incident_alerts_heartbeat'] = 123;
 
         (new Heartbeat())->register();
 
-        $this->assertSame(123, WPState::$scheduled['aidly_website_watchdog_heartbeat']);
+        $this->assertSame(123, WPState::$scheduled['aidly_incident_alerts_heartbeat']);
     }
 
     public function test_register_schedule_adds_15_minute_interval_once(): void
@@ -49,7 +49,7 @@ class HeartbeatTest extends TestCase
         $this->assertSame('https://example.test/api/v1/sites/ping', $call['url']);
         $body = json_decode($call['args']['body'], true);
         $this->assertSame('site_ping', $body['event_type']);
-        $this->assertSame(WEBSITE_WATCHDOG_VERSION, $body['payload']['agent_version']);
+        $this->assertSame(AIDLY_INCIDENT_ALERTS_VERSION, $body['payload']['agent_version']);
         $this->assertSame(PHP_VERSION, $body['payload']['php_version']);
         $this->assertSame('https://site.test', $body['payload']['site_url']);
     }
@@ -57,13 +57,13 @@ class HeartbeatTest extends TestCase
     public function test_run_queue_flush_delivers_queued_events(): void
     {
         $this->configureVerifiedKey();
-        WPState::$options['aidly_website_watchdog_offline_queue'] = [['n' => 1]];
+        WPState::$options['aidly_incident_alerts_offline_queue'] = [['n' => 1]];
         WPState::$remote_handler = static function () {
             return ['response' => ['code' => 200], 'body' => '{"data":{"site_id":"site_1"}}'];
         };
 
         (new Heartbeat())->run_queue_flush();
 
-        $this->assertArrayNotHasKey('aidly_website_watchdog_offline_queue', WPState::$options);
+        $this->assertArrayNotHasKey('aidly_incident_alerts_offline_queue', WPState::$options);
     }
 }

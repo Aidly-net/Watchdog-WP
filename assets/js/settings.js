@@ -2,16 +2,16 @@
     'use strict';
 
     function initializeNotificationSettings() {
-        var method = document.getElementById('aidly_website_watchdog_notification_method');
+        var method = document.getElementById('aidly_incident_alerts_notification_method');
         if (!method) {
             return;
         }
 
-        var emailField = document.getElementById('aidly_website_watchdog_notification_email');
+        var emailField = document.getElementById('aidly_incident_alerts_notification_email');
         if (emailField) {
             emailField.required = true;
         }
-        var cloudRows = document.querySelectorAll('.watchdog-cloud-only');
+        var cloudRows = document.querySelectorAll('.aidly-incident-alerts-cloud-only');
 
         function setRow(row, visible) {
             if (!row) {

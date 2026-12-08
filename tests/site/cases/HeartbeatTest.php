@@ -1,11 +1,11 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\Cron\Heartbeat;
-use WebsiteWatchdog\Agent\Local\Store;
-use WebsiteWatchdog\Agent\SelfTest\Sandbox;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Cron\Heartbeat;
+use AidlyIncidentAlerts\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\SelfTest\Sandbox;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
 
 class HeartbeatTest extends TestCase
 {
@@ -36,10 +36,10 @@ class HeartbeatTest extends TestCase
         (new Heartbeat())->send_ping();
 
         $call = $this->last_http_call();
-        $this->assert_same(WEBSITE_WATCHDOG_API_URL . '/' . WEBSITE_WATCHDOG_API_VERSION . '/sites/ping', $call['url']);
+        $this->assert_same(AIDLY_INCIDENT_ALERTS_API_URL . '/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/sites/ping', $call['url']);
         $body = $this->last_http_json();
         $this->assert_same('site_ping', $body['event_type']);
-        $this->assert_same(WEBSITE_WATCHDOG_VERSION, $body['payload']['agent_version']);
+        $this->assert_same(AIDLY_INCIDENT_ALERTS_VERSION, $body['payload']['agent_version']);
         $this->assert_same(PHP_VERSION, $body['payload']['php_version']);
         $this->assert_same(get_bloginfo('version'), $body['payload']['wp_version']);
         $this->assert_same(home_url(), $body['payload']['site_url']);
@@ -47,7 +47,7 @@ class HeartbeatTest extends TestCase
 
     public function test_send_ping_without_key_sends_nothing(): void
     {
-        delete_option('aidly_website_watchdog_api_key');
+        delete_option('aidly_incident_alerts_api_key');
 
         (new Heartbeat())->send_ping();
 
@@ -57,18 +57,18 @@ class HeartbeatTest extends TestCase
     public function test_run_queue_flush_delivers_queued_events(): void
     {
         $this->configure_verified_key();
-        $this->set_option('aidly_website_watchdog_offline_queue', [['event_type' => 'queued']]);
+        $this->set_option('aidly_incident_alerts_offline_queue', [['event_type' => 'queued']]);
         $this->mock_http_response(200, '{"data":{"site_id":"selftest-site"}}');
 
         (new Heartbeat())->run_queue_flush();
 
-        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
+        $this->assert_same([], get_option('aidly_incident_alerts_offline_queue', []));
     }
 
     public function test_local_flush_uses_shared_worker_for_events_and_incidents(): void
     {
         global $wpdb;
-        delete_option('aidly_website_watchdog_api_key');
+        delete_option('aidly_incident_alerts_api_key');
         $store = new Store();
         $this->assert_true($store->capture([
             'timestamp' => gmdate('c'),
@@ -76,7 +76,7 @@ class HeartbeatTest extends TestCase
         ]));
 
         $this->configure_verified_key();
-        $this->set_option('aidly_website_watchdog_offline_queue', [['event_type' => 'queued']]);
+        $this->set_option('aidly_incident_alerts_offline_queue', [['event_type' => 'queued']]);
         $this->mock_http(static function (string $url) {
             if (false !== strpos($url, '/sites/verify')) {
                 return Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}');
@@ -89,7 +89,7 @@ class HeartbeatTest extends TestCase
 
         (new Heartbeat())->flush_local();
 
-        $this->assert_same([], get_option('aidly_website_watchdog_offline_queue', []));
-        $this->assert_same('0', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
+        $this->assert_same([], get_option('aidly_incident_alerts_offline_queue', []));
+        $this->assert_same('0', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox'));
     }
 }

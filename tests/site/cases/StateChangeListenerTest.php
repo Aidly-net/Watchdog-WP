@@ -1,10 +1,10 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\SelfTest\RecordingClient;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
-use WebsiteWatchdog\Agent\Trappers\StateChangeListener;
+use AidlyIncidentAlerts\Agent\SelfTest\RecordingClient;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Trappers\StateChangeListener;
 
 class StateChangeListenerTest extends TestCase
 {
@@ -66,25 +66,25 @@ class StateChangeListenerTest extends TestCase
 
     public function test_plugin_update_reports_the_plugin_name(): void
     {
-        $plugin = plugin_basename(WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php');
+        $plugin = plugin_basename(AIDLY_INCIDENT_ALERTS_PATH . 'aidly-incident-alerts.php');
 
         $this->listener->handle_upgrader_complete(null, ['type' => 'plugin', 'plugin' => $plugin]);
 
         $payload = $this->payload()['payload'];
         $this->assert_same('plugin_updated', $payload['action']);
-        $this->assert_contains('Website Watchdog', $payload['target']);
+        $this->assert_contains('Aidly Incident Alerts', $payload['target']);
         $this->assert_same(dirname($plugin), $payload['details']['plugin_slug']);
     }
 
     public function test_plugin_activation_resolves_name_and_slug_from_plugin_header(): void
     {
-        $basename = plugin_basename(WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php');
+        $basename = plugin_basename(AIDLY_INCIDENT_ALERTS_PATH . 'aidly-incident-alerts.php');
 
         $this->listener->handle_plugin_activation($basename);
 
         $payload = $this->payload()['payload'];
         $this->assert_same('plugin_activated', $payload['action']);
-        $this->assert_contains('Website Watchdog', $payload['target']);
+        $this->assert_contains('Aidly Incident Alerts', $payload['target']);
         $this->assert_same(dirname($basename), $payload['details']['plugin_slug']);
     }
 

@@ -1,16 +1,16 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\Admin\IncidentsView;
-use WebsiteWatchdog\Agent\Local\Store;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Admin\IncidentsView;
+use AidlyIncidentAlerts\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
 
 class IncidentsViewTest extends TestCase
 {
     public function test_empty_history_does_not_require_a_key(): void
     {
-        delete_option('aidly_website_watchdog_api_key');
+        delete_option('aidly_incident_alerts_api_key');
         $out = $this->capture([new IncidentsView(), 'render']);
         $this->assert_contains('No incident history available yet.', $out);
         $this->assert_count(0, $this->http_calls());

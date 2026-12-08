@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\Sanitizer;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Sanitizer;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
 
 class SanitizerTest extends TestCase
 {

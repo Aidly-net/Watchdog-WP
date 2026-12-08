@@ -1,12 +1,12 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest;
+namespace AidlyIncidentAlerts\Agent\SelfTest;
 
 require_once __DIR__ . '/Harness.php';
 
 final class Runner
 {
-    const NAMESPACE_PREFIX = 'WebsiteWatchdog\\Agent\\SelfTest\\Cases\\';
+    const NAMESPACE_PREFIX = 'AidlyIncidentAlerts\\Agent\\SelfTest\\Cases\\';
 
     /**
      * @return array<int, array{test: string, status: string, message: string, ms: int}>
@@ -112,7 +112,7 @@ final class Runner
         return [
             'PHP' => PHP_VERSION,
             'WordPress' => get_bloginfo('version'),
-            'Plugin' => defined('WEBSITE_WATCHDOG_VERSION') ? WEBSITE_WATCHDOG_VERSION : 'n/a',
+            'Plugin' => defined('AIDLY_INCIDENT_ALERTS_VERSION') ? AIDLY_INCIDENT_ALERTS_VERSION : 'n/a',
             'Multisite' => is_multisite() ? 'yes' : 'no',
             'DB' => isset($wpdb) && method_exists($wpdb, 'db_version') ? (string) $wpdb->db_version() : 'n/a',
             'Object cache' => wp_using_ext_object_cache() ? 'external' : 'none',

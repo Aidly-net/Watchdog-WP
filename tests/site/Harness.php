@@ -6,9 +6,9 @@
  * every option/transient/global it touches after each test. Local storage uses temporary tables.
  */
 
-namespace WebsiteWatchdog\Agent\SelfTest;
+namespace AidlyIncidentAlerts\Agent\SelfTest;
 
-use WebsiteWatchdog\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Http\Client;
 
 class SkipException extends \Exception
 {
@@ -36,7 +36,7 @@ class RecordingClient extends Client
     public $dispatched = [];
     public $result = true;
 
-    public function dispatch(array $payload, bool $queue_on_failure = true, string $endpoint = '/' . WEBSITE_WATCHDOG_API_VERSION . '/events/ingest'): bool
+    public function dispatch(array $payload, bool $queue_on_failure = true, string $endpoint = '/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/events/ingest'): bool
     {
         $this->dispatched[] = ['payload' => $payload, 'queue' => $queue_on_failure, 'endpoint' => $endpoint];
 
@@ -48,30 +48,30 @@ final class Sandbox
 {
     const TEST_IP = '192.0.2.77';
     const OPTIONS = [
-        'aidly_website_watchdog_api_key',
-        'aidly_website_watchdog_api_key_verified',
-        'aidly_website_watchdog_site_id',
-        'aidly_website_watchdog_offline_queue',
-        'aidly_website_watchdog_notification_email',
-        'aidly_website_watchdog_notification_method',
-        'aidly_website_watchdog_local_schema_version',
-        'aidly_website_watchdog_storage_error',
-        'aidly_website_watchdog_welcome_pending',
+        'aidly_incident_alerts_api_key',
+        'aidly_incident_alerts_api_key_verified',
+        'aidly_incident_alerts_site_id',
+        'aidly_incident_alerts_offline_queue',
+        'aidly_incident_alerts_notification_email',
+        'aidly_incident_alerts_notification_method',
+        'aidly_incident_alerts_local_schema_version',
+        'aidly_incident_alerts_storage_error',
+        'aidly_incident_alerts_welcome_pending',
     ];
     const TRANSIENTS = [
-        'aidly_website_watchdog_cooldown',
-        'aidly_website_watchdog_rate_limit_count',
-        'aidly_website_watchdog_js_seen',
-        'aidly_website_watchdog_backoff',
-        'aidly_website_watchdog_delivery_failures',
-        'aidly_website_watchdog_event_seen',
+        'aidly_incident_alerts_cooldown',
+        'aidly_incident_alerts_rate_limit_count',
+        'aidly_incident_alerts_js_seen',
+        'aidly_incident_alerts_backoff',
+        'aidly_incident_alerts_delivery_failures',
+        'aidly_incident_alerts_event_seen',
     ];
     const GLOBALS_TO_RESTORE = [
         'menu', 'submenu', 'admin_page_hooks', 'wp_settings_sections', 'wp_settings_fields',
         'wp_registered_settings', 'wp_settings_errors',
     ];
     const DIE_HOOKS = ['wp_die_handler', 'wp_die_ajax_handler', 'wp_die_json_handler', 'wp_die_jsonp_handler', 'wp_die_xmlrpc_handler', 'wp_die_xml_handler'];
-    const PRE_UPDATE_HOOK = 'pre_update_option_aidly_website_watchdog_api_key';
+    const PRE_UPDATE_HOOK = 'pre_update_option_aidly_incident_alerts_api_key';
 
     public static $http_calls = [];
     public static $http_handler = null;
@@ -94,10 +94,10 @@ final class Sandbox
 
     private static function js_transients(): array
     {
-        $transients = ['aidly_website_watchdog_js_site_rate'];
+        $transients = ['aidly_incident_alerts_js_site_rate'];
         foreach ([self::TEST_IP, '192.0.2.78', '192.0.2.79'] as $address) {
-            $transients[] = 'aidly_website_watchdog_js_rate_' . md5($address);
-            $transients[] = 'aidly_website_watchdog_js_unique_rate_' . md5($address);
+            $transients[] = 'aidly_incident_alerts_js_rate_' . md5($address);
+            $transients[] = 'aidly_incident_alerts_js_unique_rate_' . md5($address);
         }
         return $transients;
     }
@@ -116,10 +116,10 @@ final class Sandbox
         global $wp_filter, $wpdb;
 
         self::load_admin_includes();
-        if (!(new \WebsiteWatchdog\Agent\Local\Store())->install()) {
+        if (!(new \AidlyIncidentAlerts\Agent\Local\Store())->install()) {
             throw new \RuntimeException('Local incident storage is unavailable.');
         }
-        foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox', 'watchdog_fallback_alerts'] as $name) {
+        foreach (['aidly_incident_alerts_incidents', 'aidly_incident_alerts_changes', 'aidly_incident_alerts_outbox', 'aidly_incident_alerts_fallback_alerts'] as $name) {
             $table = $wpdb->prefix . $name;
             $definition = $wpdb->get_row("SHOW CREATE TABLE `$table`", ARRAY_N);
             $sql = is_array($definition) ? preg_replace('/^CREATE TABLE /', 'CREATE TEMPORARY TABLE ', $definition[1]) : null;
@@ -165,7 +165,7 @@ final class Sandbox
 
         add_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999, 3);
         add_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX, 2);
-        add_filter('pre_option_aidly_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
+        add_filter('pre_option_aidly_incident_alerts_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
         add_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999, 2);
         foreach (self::DIE_HOOKS as $hook) {
             add_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -181,7 +181,7 @@ final class Sandbox
         restore_error_handler();
         remove_filter('pre_http_request', [__CLASS__, 'intercept_http'], -9999);
         remove_filter('pre_wp_mail', [__CLASS__, 'intercept_mail'], PHP_INT_MAX);
-        remove_filter('pre_option_aidly_website_watchdog_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
+        remove_filter('pre_option_aidly_incident_alerts_notification_method', [__CLASS__, 'intercept_notification_method'], -9999);
         remove_filter('wp_redirect', [__CLASS__, 'intercept_redirect'], -9999);
         foreach (self::DIE_HOOKS as $hook) {
             remove_filter($hook, [__CLASS__, 'die_handler_factory'], 9999);
@@ -225,7 +225,7 @@ final class Sandbox
         }
 
         wp_set_current_user($state['user']);
-        foreach (['watchdog_incidents', 'watchdog_changes', 'watchdog_outbox', 'watchdog_fallback_alerts'] as $name) {
+        foreach (['aidly_incident_alerts_incidents', 'aidly_incident_alerts_changes', 'aidly_incident_alerts_outbox', 'aidly_incident_alerts_fallback_alerts'] as $name) {
             $table = $wpdb->prefix . $name;
             if (false === $wpdb->query("DROP TEMPORARY TABLE `$table`")) {
                 throw new \RuntimeException('Could not remove local test storage.');
@@ -253,7 +253,7 @@ final class Sandbox
             return false;
         }
 
-        $plugin_src = str_replace('\\', '/', WEBSITE_WATCHDOG_PATH . 'src/');
+        $plugin_src = str_replace('\\', '/', AIDLY_INCIDENT_ALERTS_PATH . 'src/');
         if (0 === strpos(str_replace('\\', '/', (string) $errfile), $plugin_src)) {
             self::$php_notices[] = sprintf('PHP error %d "%s" at %s:%d', $errno, $errstr, basename((string) $errfile), $errline);
         }
@@ -459,9 +459,9 @@ abstract class TestCase
 
     protected function configure_verified_key(string $key = 'selftest-key'): void
     {
-        $this->set_option('aidly_website_watchdog_api_key', $key);
-        $this->set_option('aidly_website_watchdog_api_key_verified', true);
-        $this->set_option('aidly_website_watchdog_site_id', 'selftest-site');
+        $this->set_option('aidly_incident_alerts_api_key', $key);
+        $this->set_option('aidly_incident_alerts_api_key_verified', true);
+        $this->set_option('aidly_incident_alerts_site_id', 'selftest-site');
     }
 
     protected function as_admin(): void
@@ -529,7 +529,7 @@ abstract class TestCase
         if (!in_array($table, ['incidents', 'changes'], true)) {
             $this->fail('Invalid local test table.');
         }
-        $rows = $wpdb->get_col('SELECT payload FROM ' . $wpdb->prefix . 'watchdog_' . $table . ' ORDER BY ' . ('incidents' === $table ? 'first_seen, id' : 'id'));
+        $rows = $wpdb->get_col('SELECT payload FROM ' . $wpdb->prefix . 'aidly_incident_alerts_' . $table . ' ORDER BY ' . ('incidents' === $table ? 'first_seen, id' : 'id'));
         return array_map(static function ($json) {
             return json_decode($json, true);
         }, $rows);

@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent;
+namespace AidlyIncidentAlerts\Agent;
 
 class Sanitizer
 {

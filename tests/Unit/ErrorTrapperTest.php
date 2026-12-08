@@ -1,11 +1,11 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\Local\Store;
-use WebsiteWatchdog\Agent\Tests\TestCase;
-use WebsiteWatchdog\Agent\Trappers\ErrorTrapper;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Trappers\ErrorTrapper;
 
 class ErrorTrapperTest extends TestCase
 {

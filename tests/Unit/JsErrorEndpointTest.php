@@ -1,11 +1,11 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\Local\Store;
-use WebsiteWatchdog\Agent\Rest\JsErrorEndpoint;
-use WebsiteWatchdog\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Rest\JsErrorEndpoint;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
 use WP_REST_Request;
 use WPState;
 
@@ -37,7 +37,7 @@ class JsErrorEndpointTest extends TestCase
             $callback();
         }
 
-        $route = WPState::$routes['aidly-website-watchdog/v1/js-error'];
+        $route = WPState::$routes['aidly-incident-alerts/v1/js-error'];
         $this->assertSame('POST', $route['methods']);
         $this->assertSame('is_user_logged_in', $route['permission_callback']);
     }
@@ -121,7 +121,7 @@ class JsErrorEndpointTest extends TestCase
 
     public function test_sitewide_limit_reopens_after_prior_incidents_age_out(): void
     {
-        set_transient('aidly_website_watchdog_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
+        set_transient('aidly_incident_alerts_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
         $this->store->expects($this->once())->method('capture')->willReturn(true);
 
         $response = $this->endpoint->handle_request(new WP_REST_Request('{"message":"after-window"}'));

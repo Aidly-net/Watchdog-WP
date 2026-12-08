@@ -1,6 +1,6 @@
 (function () {
     if (!window || !navigator || !window.location) { return; }
-    var endpoint = aidlyWebsiteWatchdogFrontend.endpoint;
+    var endpoint = aidlyIncidentAlertsFrontend.endpoint;
     var ignored = /chrome-extension|moz-extension|safari-extension|edge-extension|script error|ResizeObserver loop|csp/i;
     var maxBodyBytes = 16384;
     function jsonBytes(value) {
@@ -53,19 +53,19 @@
             if (typeof fetch === 'function') {
                 fetch(endpoint, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': aidlyWebsiteWatchdogFrontend.nonce },
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': aidlyIncidentAlertsFrontend.nonce },
                     body: JSON.stringify(payload),
                     keepalive: true
                 }).then(function (response) {
-                    if (!response.ok) { console.warn('Website Watchdog: JavaScript error report was rejected.', response.status); }
+                    if (!response.ok) { console.warn('Aidly Incident Alerts: JavaScript error report was rejected.', response.status); }
                 }).catch(function (error) {
-                    console.warn('Website Watchdog: Unable to send JavaScript error report.', error);
+                    console.warn('Aidly Incident Alerts: Unable to send JavaScript error report.', error);
                 });
             } else {
-                console.warn('Website Watchdog: Fetch is unavailable; JavaScript error report was not sent.');
+                console.warn('Aidly Incident Alerts: Fetch is unavailable; JavaScript error report was not sent.');
             }
         } catch (e) {
-            console.warn('Website Watchdog: Unable to send JavaScript error report.', e);
+            console.warn('Aidly Incident Alerts: Unable to send JavaScript error report.', e);
         }
     }
     function clean(value, maxLength) {

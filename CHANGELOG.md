@@ -1,10 +1,10 @@
 ## v1.0.0
 - Captures PHP fatal errors and uncaught exceptions, and reports browser JavaScript errors.
 - Monitors plugin, theme, and WordPress state changes, including installation, activation, updates, and deactivation events.
-- Sends sanitized incident and event telemetry to the Website Watchdog service.
+- Sends sanitized incident and event telemetry to the Aidly Incident Alerts service.
 - Queues events when the service is unavailable, with a limit of 50 queued events.
 - Provides an admin settings page, incident history, and test forms.
-- Exposes `website_watchdog_capture_event()` and `website_watchdog_capture_incident()` for custom integrations.
+- Exposes `aidly_incident_alerts_capture_event()` and `aidly_incident_alerts_capture_incident()` for custom integrations.
 - Removes plugin options, cached data, queued events, and scheduled hooks on uninstall.
 
 ## v1.1.0
@@ -42,5 +42,5 @@
 ## Requirements
 - WordPress 6.5 or newer (tested up to 7.1)
 - PHP 7.4 or newer (tested up to 8.5)
-- A Website Watchdog API key
+- An API key for Aidly Incident Alerts
 

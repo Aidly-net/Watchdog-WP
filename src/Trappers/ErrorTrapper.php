@@ -1,11 +1,11 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Trappers;
+namespace AidlyIncidentAlerts\Agent\Trappers;
 
 use Throwable;
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\IncidentPayload;
-use WebsiteWatchdog\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\IncidentPayload;
+use AidlyIncidentAlerts\Agent\Local\Store;
 
 class ErrorTrapper
 {

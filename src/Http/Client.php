@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Http;
+namespace AidlyIncidentAlerts\Agent\Http;
 
-use WebsiteWatchdog\Agent\CircuitBreaker;
-use WebsiteWatchdog\Agent\Sanitizer;
+use AidlyIncidentAlerts\Agent\CircuitBreaker;
+use AidlyIncidentAlerts\Agent\Sanitizer;
 
 class Client
 {
@@ -28,8 +28,8 @@ class Client
             return ['valid' => false, 'site_id' => '', 'error' => 'Empty API key'];
         }
 
-        $version_path = '/' . WEBSITE_WATCHDOG_API_VERSION;
-        $url = rtrim(WEBSITE_WATCHDOG_API_URL, '/') . (false !== strpos(WEBSITE_WATCHDOG_API_URL, $version_path) ? '' : $version_path) . '/sites/verify';
+        $version_path = '/' . AIDLY_INCIDENT_ALERTS_API_VERSION;
+        $url = rtrim(AIDLY_INCIDENT_ALERTS_API_URL, '/') . (false !== strpos(AIDLY_INCIDENT_ALERTS_API_URL, $version_path) ? '' : $version_path) . '/sites/verify';
 
         $response = wp_remote_post($url, [
             'headers' => [
@@ -67,12 +67,12 @@ class Client
      */
     public function verify(): ?bool
     {
-        $result = $this->check_key((string) get_option('aidly_website_watchdog_api_key', ''));
+        $result = $this->check_key((string) get_option('aidly_incident_alerts_api_key', ''));
 
         if (null !== $result['valid']) {
-            update_option('aidly_website_watchdog_api_key_verified', $result['valid'], false);
+            update_option('aidly_incident_alerts_api_key_verified', $result['valid'], false);
             if ($result['valid']) {
-                update_option('aidly_website_watchdog_site_id', $result['site_id']);
+                update_option('aidly_incident_alerts_site_id', $result['site_id']);
             } else {
                 if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
                     error_log('Site API key rejected; event delivery paused. ' . $result['error']); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -83,13 +83,13 @@ class Client
         return $result['valid'];
     }
 
-    public function dispatch(array $payload, bool $queue_on_failure = true, string $endpoint = '/' . WEBSITE_WATCHDOG_API_VERSION . '/events/ingest'): bool
+    public function dispatch(array $payload, bool $queue_on_failure = true, string $endpoint = '/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/events/ingest'): bool
     {
         if (!$this->cloud_delivery_enabled()) {
             return false;
         }
         if ($this->is_legacy_incident($payload, $endpoint)) {
-            error_log('Website Watchdog blocked a legacy incident payload from leaving the site.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('Aidly Incident Alerts blocked a legacy incident payload from leaving the site.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return false;
         }
         $sanitized = PayloadLimiter::limit(Sanitizer::clean_payload($payload));
@@ -109,13 +109,13 @@ class Client
             return false;
         }
 
-        $api_key = get_option('aidly_website_watchdog_api_key', '');
+        $api_key = get_option('aidly_incident_alerts_api_key', '');
         if ('' === $api_key) {
             return false;
         }
 
         // Unverified key: keep the event; Queue::flush() re-verifies before retrying.
-        if (!get_option('aidly_website_watchdog_api_key_verified', false)) {
+        if (!get_option('aidly_incident_alerts_api_key_verified', false)) {
             if ($queue_on_failure) {
                 (new Queue())->add($sanitized);
             }
@@ -145,24 +145,24 @@ class Client
      * Single blocking delivery attempt with a short timeout; updates backoff state and returns a RESULT_* value.
      * RESULT_DROP means the backend rejected the payload itself (4xx), so retrying cannot help.
      */
-    public function deliver(array $payload, string $endpoint = '/' . WEBSITE_WATCHDOG_API_VERSION . '/events/ingest'): string
+    public function deliver(array $payload, string $endpoint = '/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/events/ingest'): string
     {
         if (!$this->cloud_delivery_enabled()) {
             return self::RESULT_DROP;
         }
         if ($this->is_legacy_incident($payload, $endpoint)) {
-            error_log('Website Watchdog blocked a legacy incident payload from leaving the site.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('Aidly Incident Alerts blocked a legacy incident payload from leaving the site.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return self::RESULT_DROP;
         }
-        if ('/' . WEBSITE_WATCHDOG_API_VERSION . '/incidents/local' === $endpoint && !$this->is_minimal_incident($payload)) {
-            error_log('Website Watchdog blocked an invalid local incident notification.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        if ('/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/incidents/local' === $endpoint && !$this->is_minimal_incident($payload)) {
+            error_log('Aidly Incident Alerts blocked an invalid local incident notification.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return self::RESULT_DROP;
         }
         $state = new DeliveryState();
 
-        $response = wp_remote_post(WEBSITE_WATCHDOG_API_URL . $endpoint, [
+        $response = wp_remote_post(AIDLY_INCIDENT_ALERTS_API_URL . $endpoint, [
             'headers' => [
-                'Authorization' => 'Bearer ' . get_option('aidly_website_watchdog_api_key', ''),
+                'Authorization' => 'Bearer ' . get_option('aidly_incident_alerts_api_key', ''),
                 'Content-Type' => 'application/json',
             ],
             'body' => wp_json_encode($payload),
@@ -179,7 +179,7 @@ class Client
         $code = (int) wp_remote_retrieve_response_code($response);
 
         if ($code >= 200 && $code <= 299) {
-            if ('/' . WEBSITE_WATCHDOG_API_VERSION . '/incidents/local' === $endpoint && 202 !== $code) {
+            if ('/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/incidents/local' === $endpoint && 202 !== $code) {
                 $state->record_failure();
                 return self::RESULT_RETRY;
             }
@@ -189,7 +189,7 @@ class Client
         }
 
         if (401 === $code) {
-            update_option('aidly_website_watchdog_api_key_verified', false, false);
+            update_option('aidly_incident_alerts_api_key_verified', false, false);
             if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
                 error_log('Unauthorized site API key; event delivery paused.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
@@ -208,7 +208,7 @@ class Client
 
     private function cloud_delivery_enabled(): bool
     {
-        return 'cloud' === get_option('aidly_website_watchdog_notification_method', 'email');
+        return 'cloud' === get_option('aidly_incident_alerts_notification_method', 'email');
     }
 
     private function is_legacy_incident(array $payload, string $endpoint): bool
@@ -247,7 +247,7 @@ class Client
             return false;
         }
         parse_str($url['query'], $query);
-        if (count(explode('&', $url['query'])) !== 3 || count($query) !== 3 || ($query['page'] ?? null) !== 'aidly-website-watchdog-settings'
+        if (count(explode('&', $url['query'])) !== 3 || count($query) !== 3 || ($query['page'] ?? null) !== 'aidly-incident-alerts-settings'
             || ($query['tab'] ?? null) !== 'incidents' || ($query['incident_id'] ?? null) !== $payload['local_id']) {
             return false;
         }

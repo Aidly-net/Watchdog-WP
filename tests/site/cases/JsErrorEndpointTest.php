@@ -1,14 +1,14 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\Rest\JsErrorEndpoint;
-use WebsiteWatchdog\Agent\SelfTest\Sandbox;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Rest\JsErrorEndpoint;
+use AidlyIncidentAlerts\Agent\SelfTest\Sandbox;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
 
 class JsErrorEndpointTest extends TestCase
 {
-    private const ROUTE = '/aidly-website-watchdog/v1/js-error';
+    private const ROUTE = '/aidly-incident-alerts/v1/js-error';
 
     public function setUp(): void
     {
@@ -130,9 +130,9 @@ class JsErrorEndpointTest extends TestCase
         $this->assert_status($this->post(['message' => 'burst-10']), 429);
         $this->assert_count(10, $this->local_payloads('incidents'));
 
-        set_transient('aidly_website_watchdog_js_site_rate', array_fill(0, 10, time() - 3540), 3600);
+        set_transient('aidly_incident_alerts_js_site_rate', array_fill(0, 10, time() - 3540), 3600);
         $this->assert_status($this->post(['message' => 'burst-10']), 429);
-        set_transient('aidly_website_watchdog_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
+        set_transient('aidly_incident_alerts_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
         $this->assert_status($this->post(['message' => 'burst-10']), 200);
         $this->assert_count(11, $this->local_payloads('incidents'));
     }
@@ -189,7 +189,7 @@ class JsErrorEndpointTest extends TestCase
 
     public function test_handler_works_with_injected_client(): void
     {
-        $client = new \WebsiteWatchdog\Agent\SelfTest\RecordingClient();
+        $client = new \AidlyIncidentAlerts\Agent\SelfTest\RecordingClient();
         $endpoint = new JsErrorEndpoint($client);
         $request = new \WP_REST_Request('POST', self::ROUTE);
         $request->set_header('content-type', 'application/json');

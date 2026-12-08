@@ -1,10 +1,10 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\SelfTest\RecordingClient;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
-use WebsiteWatchdog\Agent\Trappers\ErrorTrapper;
+use AidlyIncidentAlerts\Agent\SelfTest\RecordingClient;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Trappers\ErrorTrapper;
 
 class ErrorTrapperTest extends TestCase
 {

@@ -1,20 +1,20 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Tests\TestCase;
-use WebsiteWatchdog\Agent\UsageTelemetry;
-use WebsiteWatchdog\Agent\Admin\Settings;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\UsageTelemetry;
+use AidlyIncidentAlerts\Agent\Admin\Settings;
 use WPState;
 
 class UsageTelemetryTest extends TestCase
 {
     public function test_report_contains_only_opted_in_pseudonymous_version_data(): void
     {
-        WPState::$options['aidly_website_watchdog_usage_telemetry'] = 1;
-        WPState::$options['aidly_website_watchdog_api_key'] = 'private-api-key';
-        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
-        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_incident_alerts_usage_telemetry'] = 1;
+        WPState::$options['aidly_incident_alerts_api_key'] = 'private-api-key';
+        WPState::$options['aidly_incident_alerts_api_key_verified'] = true;
+        WPState::$options['aidly_incident_alerts_notification_method'] = 'cloud';
 
         UsageTelemetry::send_report();
 
@@ -43,9 +43,9 @@ class UsageTelemetryTest extends TestCase
 
     public function test_email_mode_is_not_reported_as_cloud_connected(): void
     {
-        WPState::$options['aidly_website_watchdog_usage_telemetry'] = 1;
-        WPState::$options['aidly_website_watchdog_api_key'] = 'private-api-key';
-        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
+        WPState::$options['aidly_incident_alerts_usage_telemetry'] = 1;
+        WPState::$options['aidly_incident_alerts_api_key'] = 'private-api-key';
+        WPState::$options['aidly_incident_alerts_api_key_verified'] = true;
 
         UsageTelemetry::send_report();
 
@@ -55,31 +55,31 @@ class UsageTelemetryTest extends TestCase
 
     public function test_withdrawing_consent_stops_reports_and_schedules_deletion(): void
     {
-        WPState::$options['aidly_website_watchdog_usage_telemetry'] = 1;
-        WPState::$options['aidly_website_watchdog_usage_installation_id'] = '12345678-1234-1234-1234-123456789abc';
-        WPState::$scheduled['aidly_website_watchdog_report_usage'] = time();
+        WPState::$options['aidly_incident_alerts_usage_telemetry'] = 1;
+        WPState::$options['aidly_incident_alerts_usage_installation_id'] = '12345678-1234-1234-1234-123456789abc';
+        WPState::$scheduled['aidly_incident_alerts_report_usage'] = time();
         UsageTelemetry::register();
 
         UsageTelemetry::set_consent(false);
 
-        $this->assertSame(0, WPState::$options['aidly_website_watchdog_usage_telemetry']);
-        $this->assertArrayNotHasKey('aidly_website_watchdog_report_usage', WPState::$scheduled);
-        $this->assertArrayHasKey('aidly_website_watchdog_forget_usage', WPState::$scheduled);
+        $this->assertSame(0, WPState::$options['aidly_incident_alerts_usage_telemetry']);
+        $this->assertArrayNotHasKey('aidly_incident_alerts_report_usage', WPState::$scheduled);
+        $this->assertArrayHasKey('aidly_incident_alerts_forget_usage', WPState::$scheduled);
     }
 
     public function test_registered_sanitizer_does_not_reenter_and_consent_transitions_are_scheduled(): void
     {
         UsageTelemetry::register();
-        add_filter('sanitize_option_aidly_website_watchdog_usage_telemetry', [(new Settings()), 'sanitize_usage_telemetry']);
+        add_filter('sanitize_option_aidly_incident_alerts_usage_telemetry', [(new Settings()), 'sanitize_usage_telemetry']);
 
-        update_option('aidly_website_watchdog_usage_telemetry', '1');
-        $this->assertSame(1, WPState::$options['aidly_website_watchdog_usage_telemetry']);
-        $this->assertArrayHasKey('aidly_website_watchdog_report_usage', WPState::$scheduled);
+        update_option('aidly_incident_alerts_usage_telemetry', '1');
+        $this->assertSame(1, WPState::$options['aidly_incident_alerts_usage_telemetry']);
+        $this->assertArrayHasKey('aidly_incident_alerts_report_usage', WPState::$scheduled);
 
-        WPState::$options['aidly_website_watchdog_usage_installation_id'] = '12345678-1234-1234-1234-123456789abc';
-        update_option('aidly_website_watchdog_usage_telemetry', '0');
-        $this->assertSame(0, WPState::$options['aidly_website_watchdog_usage_telemetry']);
-        $this->assertArrayNotHasKey('aidly_website_watchdog_report_usage', WPState::$scheduled);
-        $this->assertArrayHasKey('aidly_website_watchdog_forget_usage', WPState::$scheduled);
+        WPState::$options['aidly_incident_alerts_usage_installation_id'] = '12345678-1234-1234-1234-123456789abc';
+        update_option('aidly_incident_alerts_usage_telemetry', '0');
+        $this->assertSame(0, WPState::$options['aidly_incident_alerts_usage_telemetry']);
+        $this->assertArrayNotHasKey('aidly_incident_alerts_report_usage', WPState::$scheduled);
+        $this->assertArrayHasKey('aidly_incident_alerts_forget_usage', WPState::$scheduled);
     }
 }

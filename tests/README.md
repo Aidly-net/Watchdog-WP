@@ -6,10 +6,10 @@ Covers every class, including `Admin\Settings` and `Admin\IncidentsView`. It nee
 
 With WP-CLI (exit code 1 on failure):
 
-    wp plugin activate aidly-website-watchdog
-    wp eval-file wp-content/plugins/aidly-website-watchdog/tests/site/run.php [filter]
+    wp plugin activate aidly-incident-alerts
+    wp eval-file wp-content/plugins/aidly-incident-alerts/tests/site/run.php [filter]
 
-Without WP-CLI, add `define('WEBSITE_WATCHDOG_SELFTEST', true);` to `wp-config.php`, then open **Tools > Watchdog Self-Test** and click Run. Remove the constant afterwards.
+Without WP-CLI, add `define('AIDLY_INCIDENT_ALERTS_SELFTEST', true);` to `wp-config.php`, then open **Tools > Incident Alerts Self-Test** and click Run. Remove the constant afterwards.
 
 ## 2. Fast stub-based PHPUnit suite (no WordPress needed)
 

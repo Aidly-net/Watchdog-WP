@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests;
+namespace AidlyIncidentAlerts\Agent\Tests;
 
 use PHPUnit\Framework\TestCase as BaseTestCase;
 use WPState;
@@ -16,9 +16,9 @@ abstract class TestCase extends BaseTestCase
 
     protected function configureVerifiedKey(string $key = 'secret-key'): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = $key;
-        WPState::$options['aidly_website_watchdog_api_key_verified'] = true;
-        WPState::$options['aidly_website_watchdog_site_id'] = 'site_1';
-        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_incident_alerts_api_key'] = $key;
+        WPState::$options['aidly_incident_alerts_api_key_verified'] = true;
+        WPState::$options['aidly_incident_alerts_site_id'] = 'site_1';
+        WPState::$options['aidly_incident_alerts_notification_method'] = 'cloud';
     }
 }

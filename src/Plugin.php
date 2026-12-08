@@ -1,16 +1,16 @@
 <?php
 
-namespace WebsiteWatchdog\Agent;
+namespace AidlyIncidentAlerts\Agent;
 
-use WebsiteWatchdog\Agent\Admin\Settings;
-use WebsiteWatchdog\Agent\UsageTelemetry;
-use WebsiteWatchdog\Agent\Cron\Heartbeat;
-use WebsiteWatchdog\Agent\Rest\HealthEndpoint;
-use WebsiteWatchdog\Agent\Rest\JsErrorEndpoint;
-use WebsiteWatchdog\Agent\Rest\IncidentEndpoint;
-use WebsiteWatchdog\Agent\Trappers\ErrorTrapper;
-use WebsiteWatchdog\Agent\Trappers\StateChangeListener;
-use WebsiteWatchdog\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Admin\Settings;
+use AidlyIncidentAlerts\Agent\UsageTelemetry;
+use AidlyIncidentAlerts\Agent\Cron\Heartbeat;
+use AidlyIncidentAlerts\Agent\Rest\HealthEndpoint;
+use AidlyIncidentAlerts\Agent\Rest\JsErrorEndpoint;
+use AidlyIncidentAlerts\Agent\Rest\IncidentEndpoint;
+use AidlyIncidentAlerts\Agent\Trappers\ErrorTrapper;
+use AidlyIncidentAlerts\Agent\Trappers\StateChangeListener;
+use AidlyIncidentAlerts\Agent\Local\Store;
 
 class Plugin
 {
@@ -52,14 +52,14 @@ class Plugin
         }
 
         wp_enqueue_script(
-            'aidly-website-watchdog-frontend',
-            plugins_url('assets/js/aidly-website-watchdog-frontend.js', WEBSITE_WATCHDOG_PATH . 'aidly-website-watchdog.php'),
+            'aidly-incident-alerts-frontend',
+            plugins_url('assets/js/aidly-incident-alerts-frontend.js', AIDLY_INCIDENT_ALERTS_PATH . 'aidly-incident-alerts.php'),
             [],
-            WEBSITE_WATCHDOG_VERSION,
+            AIDLY_INCIDENT_ALERTS_VERSION,
             true
         );
-        wp_localize_script('aidly-website-watchdog-frontend', 'aidlyWebsiteWatchdogFrontend', [
-            'endpoint' => rest_url('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION . '/js-error'),
+        wp_localize_script('aidly-incident-alerts-frontend', 'aidlyIncidentAlertsFrontend', [
+            'endpoint' => rest_url('aidly-incident-alerts/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/js-error'),
             'nonce' => wp_create_nonce('wp_rest'),
         ]);
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Http;
+namespace AidlyIncidentAlerts\Agent\Http;
 
 /**
  * Tracks consecutive delivery failures and enforces an exponential backoff so a backend outage
@@ -10,8 +10,8 @@ class DeliveryState
 {
     public const MAX_DELIVERY_ATTEMPTS = 10;
 
-    private const BACKOFF_KEY = 'aidly_website_watchdog_backoff';
-    private const FAILURES_KEY = 'aidly_website_watchdog_delivery_failures';
+    private const BACKOFF_KEY = 'aidly_incident_alerts_backoff';
+    private const FAILURES_KEY = 'aidly_incident_alerts_delivery_failures';
     private const BASE_DELAY = 30;
     private const MAX_DELAY = 3600;
     private const FAILURE_MEMORY = 7200;

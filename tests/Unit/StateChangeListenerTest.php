@@ -1,10 +1,10 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\Tests\TestCase;
-use WebsiteWatchdog\Agent\Trappers\StateChangeListener;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Trappers\StateChangeListener;
 use WPState;
 
 class StateChangeListenerTest extends TestCase

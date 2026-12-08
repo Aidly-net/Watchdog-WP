@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent;
+namespace AidlyIncidentAlerts\Agent;
 
 class CircuitBreaker
 {
@@ -10,12 +10,12 @@ class CircuitBreaker
 
     public function is_allowed(): bool
     {
-        if (!empty(get_transient('aidly_website_watchdog_cooldown'))) {
+        if (!empty(get_transient('aidly_incident_alerts_cooldown'))) {
             return false;
         }
 
         $now = time();
-        $events = get_transient('aidly_website_watchdog_rate_limit_count');
+        $events = get_transient('aidly_incident_alerts_rate_limit_count');
         $events = is_array($events) ? $events : [];
 
         $events = array_values(array_filter($events, static function ($timestamp) use ($now): bool {
@@ -23,13 +23,13 @@ class CircuitBreaker
         }));
 
         if (count($events) >= self::MAX_EVENTS) {
-            set_transient('aidly_website_watchdog_cooldown', true, self::COOLDOWN_SECONDS);
+            set_transient('aidly_incident_alerts_cooldown', true, self::COOLDOWN_SECONDS);
 
             return false;
         }
 
         $events[] = $now;
-        set_transient('aidly_website_watchdog_rate_limit_count', $events, self::WINDOW_SECONDS);
+        set_transient('aidly_incident_alerts_rate_limit_count', $events, self::WINDOW_SECONDS);
 
         return true;
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Http;
+namespace AidlyIncidentAlerts\Agent\Http;
 
 class PayloadLimiter
 {

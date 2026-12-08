@@ -1,14 +1,14 @@
-# Aidly Website Watchdog
+# Aidly Incident Alerts
 
-Aidly Website Watchdog is a lightweight WordPress monitoring agent for independent
+Aidly Incident Alerts is a lightweight WordPress monitoring agent for independent
 developers and site owners. It captures PHP fatal errors, unhandled
 exceptions, browser JavaScript errors, and important WordPress state changes,
 groups and correlates incidents locally, and sends minimal alerts either by
-WordPress e-mail or through Website Watchdog Cloud. Correlation suggests
+WordPress e-mail or through Aidly Incident Alerts Cloud. Correlation suggests
 potentially related changes from the preceding 15 minutes; it does not
 establish a cause.
 
-Website Watchdog is an independent software project operated by Aidly.net.
+Aidly Incident Alerts is an independent software project operated by Aidly.net.
 
 ## Features
 
@@ -23,7 +23,7 @@ Website Watchdog is an independent software project operated by Aidly.net.
 - Limits incident source, URL and metadata to 2,002 JSON bytes each, and stack traces to 8,192 JSON bytes. Long traces retain the first 10 and last 5 frames.
 - Browser reports that exceed the 16 KiB endpoint limit are trimmed before sending, preserving the first 10 and last 5 stack entries when available.
 - In Cloud mode, attempts incident delivery immediately after saving with a 2-second HTTP timeout when no shared backoff is active; retryable failures use the shared WP-Cron worker.
-- Sends minimal alerts for new or reopened incidents through `wp_mail()` in E-mail mode, or uses Website Watchdog Cloud with a WordPress mail fallback when notification delivery fails.
+- Sends minimal alerts for new or reopened incidents through `wp_mail()` in E-mail mode, or uses Aidly Incident Alerts Cloud with a WordPress mail fallback when notification delivery fails.
 - Uses shared exponential backoff (30 s up to 1 h) for failed Cloud deliveries; events are dropped after 10 failed attempts total, while exhausted incident updates remain in the local outbox.
 - Provides administrator-only incident and event history with detailed views, incident status and mute controls, and test forms.
 - Retains incidents for 30 days after last seen and changes for 30 days; removes local data on uninstall.
@@ -32,17 +32,17 @@ Website Watchdog is an independent software project operated by Aidly.net.
 
 - WordPress 6.5 or newer
 - PHP 7.4 or newer
-- An API key from the Website Watchdog portal when using Cloud mode
+- An API key from the Aidly Incident Alerts portal when using Cloud mode
 
 E-mail mode works locally with WordPress's configured mail delivery. Cloud
-notifications and remote monitoring require a Website Watchdog API key.
+notifications and remote monitoring require an API key for Aidly Incident Alerts.
 
 ## Installation
 
 1. Download or clone this repository.
-2. Copy the `Watchdog-WP` directory to `wp-content/plugins/`.
-3. Activate **Website Watchdog** from the WordPress Plugins screen.
-4. Open **Website Watchdog** in the WordPress admin menu.
+2. Copy this repository to `wp-content/plugins/aidly-incident-alerts/`.
+3. Activate **Aidly Incident Alerts** from the WordPress Plugins screen.
+4. Open **Aidly Incident Alerts** in the WordPress admin menu.
 5. In **Notification**, enter a recipient address. To use Cloud, select Cloud and enter an API key from <https://wd.aidly.net/>.
 6. Save the settings and use the test forms to verify local capture.
 
@@ -65,7 +65,7 @@ installed software. Optional pseudonymous version reports are sent only after
 consent and are independent of the notification method. A random installation
 ID lets the service associate reports from the same installation, so they are
 not fully anonymous. The plugin currently labels this setting "Pseudonymous usage
-statistics". To opt out, open **Website Watchdog > Notification**, clear the
+statistics". To opt out, open **Aidly Incident Alerts > Notification**, clear the
 pseudonymous usage checkbox, and save settings. Reporting stops, and the plugin
 schedules a request to delete this installation's usage record. The service
 uses a hash of the installation ID to find the record without receiving the
@@ -115,10 +115,10 @@ application-specific activity.
 
 ### Send a custom event
 
-Use `website_watchdog_capture_event()` for a state change or other noteworthy event:
+Use `aidly_incident_alerts_capture_event()` for a state change or other noteworthy event:
 
 ```php
-website_watchdog_capture_event(
+aidly_incident_alerts_capture_event(
     'subscription_started',
     [
         'plan' => 'starter',
@@ -131,7 +131,7 @@ website_watchdog_capture_event(
 The function signature is:
 
 ```php
-website_watchdog_capture_event(
+aidly_incident_alerts_capture_event(
     string $action,
     array $details = [],
     ?string $target = null
@@ -146,11 +146,11 @@ website_watchdog_capture_event(
 
 ### Send a custom alert
 
-Use `website_watchdog_capture_incident()` when you want to send a custom alert or
+Use `aidly_incident_alerts_capture_incident()` when you want to send a custom alert or
 incident:
 
 ```php
-website_watchdog_capture_incident(
+aidly_incident_alerts_capture_incident(
     'Payment provider is unavailable.',
     'critical',
     'my-plugin||my-script',
@@ -160,7 +160,7 @@ website_watchdog_capture_incident(
 The function signature is:
 
 ```php
-website_watchdog_capture_incident(
+aidly_incident_alerts_capture_incident(
     string $details,
     string $severity = 'error',
     ?string $source = null
@@ -178,5 +178,5 @@ WordPress hooks or later application code rather than before plugin loading.
 
 ## License
 
-Website Watchdog is licensed under the
+Aidly Incident Alerts is licensed under the
 [GNU General Public License v2.0 or later](https://www.gnu.org/licenses/gpl-2.0.html).

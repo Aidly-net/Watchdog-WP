@@ -1,11 +1,11 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Http;
+namespace AidlyIncidentAlerts\Agent\Http;
 
 class Queue
 {
-    private const TRANSIENT_KEY = 'aidly_website_watchdog_offline_queue';
-    private const ITEM_MARKER = '__aidly_website_watchdog_queue_item';
+    private const TRANSIENT_KEY = 'aidly_incident_alerts_offline_queue';
+    private const ITEM_MARKER = '__aidly_incident_alerts_queue_item';
     private const MAX_ITEMS = 50;
     private const MAX_BYTES = 262144;
     private const FLUSH_BATCH = 10;
@@ -38,7 +38,7 @@ class Queue
 
         update_option(self::TRANSIENT_KEY, $queue, false);
 
-        if ('cloud' !== get_option('aidly_website_watchdog_notification_method', 'email')) {
+        if ('cloud' !== get_option('aidly_incident_alerts_notification_method', 'email')) {
             return $this->payloads($queue);
         }
 
@@ -88,7 +88,7 @@ class Queue
             if (Client::RESULT_RETRY === $result) {
                 $item['attempts']++;
                 if ($item['attempts'] >= DeliveryState::MAX_DELIVERY_ATTEMPTS) {
-                    error_log('Website Watchdog exhausted state-event delivery attempts; the event was dropped.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('Aidly Incident Alerts exhausted state-event delivery attempts; the event was dropped.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 } else {
                     $remaining[] = $item;
                 }
@@ -117,11 +117,11 @@ class Queue
             if (array_key_exists(self::ITEM_MARKER, $item)) {
                 if (1 !== $item[self::ITEM_MARKER] || !isset($item['payload'], $item['attempts'])
                     || !is_array($item['payload']) || !is_int($item['attempts']) || $item['attempts'] < 0) {
-                    error_log('Website Watchdog found an invalid state-event queue item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('Aidly Incident Alerts found an invalid state-event queue item.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                     continue;
                 }
                 if ($item['attempts'] >= DeliveryState::MAX_DELIVERY_ATTEMPTS) {
-                    error_log('Website Watchdog exhausted state-event delivery attempts; the event was dropped.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('Aidly Incident Alerts exhausted state-event delivery attempts; the event was dropped.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                     continue;
                 }
                 $normalized[] = $this->make_item($item['payload'], $item['attempts']);

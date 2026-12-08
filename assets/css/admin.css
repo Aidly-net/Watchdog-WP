@@ -1,100 +1,100 @@
-.watchdog-history {
+.aidly-incident-alerts-history {
     max-width: 1200px;
     padding: 18px 0 32px;
 }
 
-.watchdog-history h2 {
+.aidly-incident-alerts-history h2 {
     margin-bottom: 6px;
 }
 
-.watchdog-intro,
-.watchdog-secondary {
+.aidly-incident-alerts-intro,
+.aidly-incident-alerts-secondary {
     color: #646970;
 }
 
-.watchdog-table-wrap,
-.watchdog-card,
-.watchdog-empty {
+.aidly-incident-alerts-table-wrap,
+.aidly-incident-alerts-card,
+.aidly-incident-alerts-empty {
     background: #fff;
     border: 1px solid #dcdcde;
     border-radius: 6px;
 }
 
-.watchdog-table-wrap {
+.aidly-incident-alerts-table-wrap {
     overflow-x: auto;
 }
 
-.watchdog-table {
+.aidly-incident-alerts-table {
     border: 0;
 }
 
-.watchdog-table th,
-.watchdog-table td {
+.aidly-incident-alerts-table th,
+.aidly-incident-alerts-table td {
     padding: 14px 16px;
     vertical-align: middle;
 }
 
-.watchdog-primary {
+.aidly-incident-alerts-primary {
     max-width: 440px;
     overflow-wrap: anywhere;
 }
 
-.watchdog-primary a {
+.aidly-incident-alerts-primary a {
     font-weight: 600;
 }
 
-.watchdog-secondary {
+.aidly-incident-alerts-secondary {
     display: block;
     font-size: 12px;
     margin-top: 4px;
 }
 
-.watchdog-empty,
-.watchdog-card {
+.aidly-incident-alerts-empty,
+.aidly-incident-alerts-card {
     padding: 20px 24px;
 }
 
-.watchdog-detail-grid {
+.aidly-incident-alerts-detail-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
     gap: 20px;
     align-items: start;
 }
 
-.watchdog-card {
+.aidly-incident-alerts-card {
     min-width: 0;
     margin-bottom: 20px;
 }
 
-.watchdog-card h3 {
+.aidly-incident-alerts-card h3 {
     margin: 0 0 16px;
 }
 
-.watchdog-card .watchdog-incident-title {
+.aidly-incident-alerts-card .aidly-incident-alerts-incident-title {
     margin-top: 12px;
     overflow-wrap: anywhere;
 }
 
-.watchdog-fields {
+.aidly-incident-alerts-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 16px 24px;
     margin: 20px 0 0;
 }
 
-.watchdog-fields dt {
+.aidly-incident-alerts-fields dt {
     color: #646970;
     font-size: 12px;
     font-weight: 600;
     margin-bottom: 4px;
 }
 
-.watchdog-fields dd {
+.aidly-incident-alerts-fields dd {
     margin: 0;
     overflow-wrap: anywhere;
 }
 
-.watchdog-badge {
+.aidly-incident-alerts-badge {
     background: #e8edf2;
     border-radius: 999px;
     color: #34495e;
@@ -104,39 +104,39 @@
     padding: 4px 10px;
 }
 
-.watchdog-status-new,
-.watchdog-status-reopened {
+.aidly-incident-alerts-status-new,
+.aidly-incident-alerts-status-reopened {
     background: #fce8e6;
     color: #8a2424;
 }
 
-.watchdog-status-investigating {
+.aidly-incident-alerts-status-investigating {
     background: #fcf0d7;
     color: #755000;
 }
 
-.watchdog-status-resolved {
+.aidly-incident-alerts-status-resolved {
     background: #e1f3e7;
     color: #165c30;
 }
 
-.watchdog-severity-critical,
-.watchdog-severity-error {
+.aidly-incident-alerts-severity-critical,
+.aidly-incident-alerts-severity-error {
     background: #fce8e6;
     color: #8a2424;
 }
 
-.watchdog-severity-warning {
+.aidly-incident-alerts-severity-warning {
     background: #fcf0d7;
     color: #755000;
 }
 
-.watchdog-severity-info {
+.aidly-incident-alerts-severity-info {
     background: #e5f1fa;
     color: #135e96;
 }
 
-.watchdog-code {
+.aidly-incident-alerts-code {
     background: #f6f7f7;
     border: 1px solid #dcdcde;
     border-radius: 4px;
@@ -147,21 +147,21 @@
     overflow-wrap: anywhere;
 }
 
-.watchdog-status-card select {
+.aidly-incident-alerts-status-card select {
     display: block;
     margin: 6px 0 16px;
     width: 100%;
 }
 
-.watchdog-mute {
+.aidly-incident-alerts-mute {
     display: block;
 }
 
-.watchdog-change-list {
+.aidly-incident-alerts-change-list {
     margin: 0;
 }
 
-.watchdog-change-list li {
+.aidly-incident-alerts-change-list li {
     border-top: 1px solid #f0f0f1;
     display: flex;
     flex-wrap: wrap;
@@ -171,12 +171,12 @@
     padding: 12px 0;
 }
 
-.watchdog-change-list span {
+.aidly-incident-alerts-change-list span {
     color: #646970;
     font-size: 12px;
 }
 
-.watchdog-pagination {
+.aidly-incident-alerts-pagination {
     align-items: center;
     display: flex;
     gap: 10px;
@@ -184,34 +184,34 @@
     margin-top: 16px;
 }
 
-.watchdog-welcome {
+.aidly-incident-alerts-welcome {
     max-width: 760px;
     margin-top: 40px;
 }
 
-.watchdog-welcome-actions {
+.aidly-incident-alerts-welcome-actions {
     display: flex;
     justify-content: flex-end;
     margin-top: 36px;
 }
 
-.website-watchdog-cont-tests {
+.aidly-incident-alerts-cont-tests {
     background: white;
     padding: 10px;
     border-radius: 10px;
 }
 
 @media (max-width: 782px) {
-    .watchdog-detail-grid {
+    .aidly-incident-alerts-detail-grid {
         grid-template-columns: 1fr;
     }
 
-    .watchdog-card,
-    .watchdog-empty {
+    .aidly-incident-alerts-card,
+    .aidly-incident-alerts-empty {
         padding: 16px;
     }
 
-    .watchdog-table {
+    .aidly-incident-alerts-table {
         min-width: 600px;
     }
 }

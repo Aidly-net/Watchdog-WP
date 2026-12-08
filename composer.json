@@ -1,10 +1,10 @@
 {
-    "name": "aidly-website-watchdog/agent-plugin",
-    "description": "WordPress Watchdog WordPress Agent plugin",
+    "name": "aidly-incident-alerts/agent-plugin",
+    "description": "Aidly Incident Alerts WordPress plugin",
     "type": "wordpress-plugin",
     "autoload": {
         "psr-4": {
-            "WebsiteWatchdog\\Agent\\": "src/"
+            "AidlyIncidentAlerts\\Agent\\": "src/"
         }
     },
     "require-dev": {

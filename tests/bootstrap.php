@@ -9,20 +9,20 @@ define('MINUTE_IN_SECONDS', 60);
 define('HOUR_IN_SECONDS', 3600);
 define('DAY_IN_SECONDS', 86400);
 define('MONTH_IN_SECONDS', 2592000);
-define('WEBSITE_WATCHDOG_VERSION', '1.0.0');
-define('WEBSITE_WATCHDOG_PATH', dirname(__DIR__) . '/');
-define('WEBSITE_WATCHDOG_URL', 'https://example.test');
-define('WEBSITE_WATCHDOG_API_URL', 'https://example.test/api');
-define('WEBSITE_WATCHDOG_API_VERSION', 'v1');
+define('AIDLY_INCIDENT_ALERTS_VERSION', '1.0.0');
+define('AIDLY_INCIDENT_ALERTS_PATH', dirname(__DIR__) . '/');
+define('AIDLY_INCIDENT_ALERTS_URL', 'https://example.test');
+define('AIDLY_INCIDENT_ALERTS_API_URL', 'https://example.test/api');
+define('AIDLY_INCIDENT_ALERTS_API_VERSION', 'v1');
 
 spl_autoload_register(static function (string $class): void {
-    if ('WebsiteWatchdog\\Agent\\Local\\Store' === $class) {
+    if ('AidlyIncidentAlerts\\Agent\\Local\\Store' === $class) {
         require_once __DIR__ . '/stubs/Store.php';
         return;
     }
     $map = [
-        'WebsiteWatchdog\\Agent\\Tests\\' => __DIR__ . '/',
-        'WebsiteWatchdog\\Agent\\' => dirname(__DIR__) . '/src/',
+        'AidlyIncidentAlerts\\Agent\\Tests\\' => __DIR__ . '/',
+        'AidlyIncidentAlerts\\Agent\\' => dirname(__DIR__) . '/src/',
     ];
     foreach ($map as $prefix => $dir) {
         if (0 === strpos($class, $prefix)) {

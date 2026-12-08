@@ -1,20 +1,20 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Http\Queue;
-use WebsiteWatchdog\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Http\Queue;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
 use WP_Error;
 use WPState;
 
 class QueueTest extends TestCase
 {
-    private const KEY = 'aidly_website_watchdog_offline_queue';
+    private const KEY = 'aidly_incident_alerts_offline_queue';
 
     protected function setUp(): void
     {
         parent::setUp();
-        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
+        WPState::$options['aidly_incident_alerts_notification_method'] = 'cloud';
     }
 
     public function test_add_appends_payloads(): void
@@ -48,7 +48,7 @@ class QueueTest extends TestCase
 
     public function test_flush_keeps_queue_when_key_invalid(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         WPState::$options[self::KEY] = [['n' => 1]];
         WPState::$remote_handler = static function () {
             return ['response' => ['code' => 401], 'body' => ''];
@@ -61,7 +61,7 @@ class QueueTest extends TestCase
 
     public function test_flush_delivers_and_clears_queue(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         WPState::$options[self::KEY] = [['n' => 1], ['n' => 2]];
         WPState::$remote_handler = static function (string $url) {
             return ['response' => ['code' => 200], 'body' => '{"data":{"site_id":"abc"}}'];
@@ -75,7 +75,7 @@ class QueueTest extends TestCase
 
     public function test_flush_retains_failed_items(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         WPState::$options[self::KEY] = [['n' => 1]];
         WPState::$remote_handler = static function (string $url) {
             if (false !== strpos($url, '/sites/verify')) {
@@ -91,9 +91,9 @@ class QueueTest extends TestCase
 
     public function test_flush_skips_network_during_backoff(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         WPState::$options[self::KEY] = [['n' => 1]];
-        WPState::$transients['aidly_website_watchdog_backoff'] = true;
+        WPState::$transients['aidly_incident_alerts_backoff'] = true;
 
         $this->assertSame([['n' => 1]], (new Queue())->flush());
         $this->assertSame([], WPState::$remote_calls);
@@ -101,7 +101,7 @@ class QueueTest extends TestCase
 
     public function test_flush_sends_bounded_batch_and_stops_on_first_failure(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         WPState::$options[self::KEY] = array_map(static function (int $n): array {
             return ['n' => $n];
         }, range(1, 25));
@@ -124,12 +124,12 @@ class QueueTest extends TestCase
         $this->assertCount(15, (new Queue())->flush());
         // 1 verify + 1 failed delivery, then stop.
         $this->assertCount(2, WPState::$remote_calls);
-        $this->assertNotEmpty(WPState::$transients['aidly_website_watchdog_backoff']);
+        $this->assertNotEmpty(WPState::$transients['aidly_incident_alerts_backoff']);
     }
 
     public function test_flush_drops_event_after_tenth_failed_delivery_attempt(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         (new Queue())->add(['n' => 1], 9);
         WPState::$remote_handler = static function (string $url) {
             return false !== strpos($url, '/sites/verify')
@@ -144,7 +144,7 @@ class QueueTest extends TestCase
 
     public function test_flush_drops_rejected_payloads(): void
     {
-        WPState::$options['aidly_website_watchdog_api_key'] = 'k';
+        WPState::$options['aidly_incident_alerts_api_key'] = 'k';
         WPState::$options[self::KEY] = [['n' => 1]];
         WPState::$remote_handler = static function (string $url) {
             return false !== strpos($url, '/sites/verify')

@@ -1,10 +1,10 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\Local\Store;
-use WebsiteWatchdog\Agent\SelfTest\Sandbox;
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\SelfTest\Sandbox;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
 
 class LocalStoreTest extends TestCase
 {
@@ -16,7 +16,7 @@ class LocalStoreTest extends TestCase
     public function test_cloud_failure_sends_one_fallback_and_callback_is_idempotent(): void
     {
         global $wpdb;
-        $this->set_option('aidly_website_watchdog_notification_email', 'alerts@example.com');
+        $this->set_option('aidly_incident_alerts_notification_email', 'alerts@example.com');
         $this->configure_verified_key();
         $this->mock_http_error('offline');
         $store = new Store();
@@ -27,8 +27,8 @@ class LocalStoreTest extends TestCase
         $this->assert_count(1, Sandbox::$mail_calls);
         $this->assert_same('alerts@example.com', Sandbox::$mail_calls[0]['to']);
         $this->assert_not_contains('PRIVATE_', Sandbox::$mail_calls[0]['message']);
-        $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'watchdog_outbox');
-        $route = '/aidly-website-watchdog/v1/incident-alerts/' . $event_id . '/fallback';
+        $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox');
+        $route = '/aidly-incident-alerts/v1/incident-alerts/' . $event_id . '/fallback';
         $this->assert_status($this->rest('POST', $route), 401);
         $this->assert_status($this->rest('POST', $route, ['headers' => ['Authorization' => 'Bearer selftest-key']]), 200);
         $this->assert_count(1, Sandbox::$mail_calls);
@@ -38,7 +38,7 @@ class LocalStoreTest extends TestCase
     public function test_cloud_callback_sends_fallback_after_accepted_handoff(): void
     {
         global $wpdb;
-        $this->set_option('aidly_website_watchdog_notification_email', 'alerts@example.com');
+        $this->set_option('aidly_incident_alerts_notification_email', 'alerts@example.com');
         $this->configure_verified_key();
         $this->mock_http_response(202);
         $store = new Store();
@@ -47,7 +47,7 @@ class LocalStoreTest extends TestCase
             'payload' => ['severity' => 'warning', 'source' => 'example.php', 'details' => 'private'],
         ]));
         $this->assert_count(0, Sandbox::$mail_calls);
-        $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'watchdog_fallback_alerts');
+        $event_id = $wpdb->get_var('SELECT event_id FROM ' . $wpdb->prefix . 'aidly_incident_alerts_fallback_alerts');
         $this->assert_same('sent', $store->send_fallback($event_id));
         $this->assert_same('sent', $store->send_fallback($event_id));
         $this->assert_count(1, Sandbox::$mail_calls);
@@ -55,9 +55,9 @@ class LocalStoreTest extends TestCase
 
     public function test_expiry_fallback_requires_authentication_and_deduplicates(): void
     {
-        $this->set_option('aidly_website_watchdog_notification_email', 'alerts@example.com');
+        $this->set_option('aidly_incident_alerts_notification_email', 'alerts@example.com');
         $this->configure_verified_key();
-        $route = '/aidly-website-watchdog/v1/expiry-alerts/12345678-1234-1234-1234-123456789abc/fallback';
+        $route = '/aidly-incident-alerts/v1/expiry-alerts/12345678-1234-1234-1234-123456789abc/fallback';
         $body = ['kind' => 'domain', 'expires_at' => '2026-12-10T12:00:00.000Z'];
         $this->assert_status($this->rest('POST', $route, ['json' => $body]), 401);
         $options = ['json' => $body, 'headers' => ['Authorization' => 'Bearer selftest-key']];
@@ -107,7 +107,7 @@ class LocalStoreTest extends TestCase
             'timestamp' => $timestamp,
             'payload' => ['source' => 'plugins/example/file.php', 'details' => 'PRIVATE_INCIDENT_CANARY'],
         ]));
-        $json = $wpdb->get_var('SELECT payload FROM ' . $wpdb->prefix . 'watchdog_outbox');
+        $json = $wpdb->get_var('SELECT payload FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox');
         $payload = json_decode($json, true);
         $this->assert_not_contains('PRIVATE_', $json);
         $this->assert_count(1, $payload['recent_changes']);
@@ -124,7 +124,7 @@ class LocalStoreTest extends TestCase
             'payload' => ['severity' => 'warning', 'source' => 'PRIVATE_SOURCE', 'details' => 'PRIVATE_DETAILS'],
         ];
         $this->assert_true($store->capture($event));
-        $table = $wpdb->prefix . 'watchdog_outbox';
+        $table = $wpdb->prefix . 'aidly_incident_alerts_outbox';
         $first = json_decode($wpdb->get_var("SELECT payload FROM $table ORDER BY id ASC LIMIT 1"), true);
         $this->assert_same('warning', $first['severity']);
         $this->assert_true($first['notify']);
@@ -171,7 +171,7 @@ class LocalStoreTest extends TestCase
         $this->assert_true($store->capture($event));
         $this->assert_same('reopened', $store->get_incident($row['id'])['status']);
         $this->assert_same('4', $store->get_incident($row['id'])['revision']);
-        $this->assert_same('4', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
+        $this->assert_same('4', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox'));
     }
 
     public function test_shared_change_text_fits_javascript_string_limits(): void
@@ -186,7 +186,7 @@ class LocalStoreTest extends TestCase
             'timestamp' => gmdate('c'),
             'payload' => ['source' => 'example.php', 'details' => 'error'],
         ]));
-        $json = $wpdb->get_var('SELECT payload FROM ' . $wpdb->prefix . 'watchdog_outbox');
+        $json = $wpdb->get_var('SELECT payload FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox');
         $payload = json_decode($json, true);
         $this->assert_same(str_repeat("\xF0\x9F\x98\x80", 127), $payload['recent_changes'][0]['target']);
     }
@@ -221,8 +221,8 @@ class LocalStoreTest extends TestCase
             'payload' => ['severity' => 'critical', 'source' => 'PRIVATE_SOURCE_CANARY', 'details' => 'PRIVATE_MESSAGE_CANARY'],
         ];
         $this->assert_true($store->capture($event));
-        $this->assert_same('1', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_incidents'));
-        $this->assert_same('0', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
+        $this->assert_same('1', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_incidents'));
+        $this->assert_same('0', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox'));
         $this->assert_count(1, $this->http_calls());
         $call = $this->last_http_call();
         $this->assert_contains('/incidents/local', $call['url']);
@@ -244,8 +244,8 @@ class LocalStoreTest extends TestCase
             'payload' => ['source' => 'PRIVATE_SOURCE_CANARY', 'details' => 'PRIVATE_MESSAGE_CANARY'],
         ]));
         $this->assert_count(1, $this->http_calls());
-        $this->assert_not_empty(wp_next_scheduled('aidly_website_watchdog_flush_local'));
-        $table = $wpdb->prefix . 'watchdog_outbox';
+        $this->assert_not_empty(wp_next_scheduled('aidly_incident_alerts_flush_local'));
+        $table = $wpdb->prefix . 'aidly_incident_alerts_outbox';
         $this->assert_same('1', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
         $this->assert_same('1', $wpdb->get_var("SELECT attempts FROM $table"));
         $store->flush_outbox();
@@ -253,10 +253,10 @@ class LocalStoreTest extends TestCase
         $this->assert_count(1, $this->http_calls());
         $this->mock_http(static function ($url) {
             return false !== strpos($url, '/sites/verify')
-                ? \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}')
-                : \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(202, '{"status":"queued"}');
+                ? \AidlyIncidentAlerts\Agent\SelfTest\Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}')
+                : \AidlyIncidentAlerts\Agent\SelfTest\Sandbox::response(202, '{"status":"queued"}');
         });
-        delete_transient('aidly_website_watchdog_backoff');
+        delete_transient('aidly_incident_alerts_backoff');
         $store->flush_outbox();
         $this->assert_same('0', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
         $call = $this->last_http_call();
@@ -275,12 +275,12 @@ class LocalStoreTest extends TestCase
             'payload' => ['source' => 'example.php', 'details' => 'private'],
         ]));
 
-        $table = $wpdb->prefix . 'watchdog_outbox';
+        $table = $wpdb->prefix . 'aidly_incident_alerts_outbox';
         $wpdb->query("UPDATE $table SET attempts = 9");
-        delete_transient('aidly_website_watchdog_backoff');
+        delete_transient('aidly_incident_alerts_backoff');
         $this->mock_http(static function ($url) {
             return false !== strpos($url, '/sites/verify')
-                ? \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}')
+                ? \AidlyIncidentAlerts\Agent\SelfTest\Sandbox::response(200, '{"data":{"site_id":"selftest-site"}}')
                 : new \WP_Error('selftest', 'offline');
         });
 
@@ -290,7 +290,7 @@ class LocalStoreTest extends TestCase
         $this->assert_same('1', $wpdb->get_var("SELECT exhausted FROM $table"));
         $this->assert_same('1', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
         $calls = count($this->http_calls());
-        delete_transient('aidly_website_watchdog_backoff');
+        delete_transient('aidly_incident_alerts_backoff');
         $store->flush_outbox();
         $this->assert_same($calls, count($this->http_calls()));
     }
@@ -312,8 +312,8 @@ class LocalStoreTest extends TestCase
         ]));
 
         $this->assert_count(1, $this->http_calls());
-        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_incidents'));
-        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
+        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_incidents'));
+        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox'));
     }
 
     public function test_severity_changes_and_reopened_incidents_deliver_immediately(): void
@@ -322,8 +322,8 @@ class LocalStoreTest extends TestCase
         $this->configure_verified_key();
         $fallback_scheduled = false;
         $this->mock_http(static function () use (&$fallback_scheduled) {
-            $fallback_scheduled = (bool) wp_next_scheduled('aidly_website_watchdog_flush_local');
-            return \WebsiteWatchdog\Agent\SelfTest\Sandbox::response(202);
+            $fallback_scheduled = (bool) wp_next_scheduled('aidly_incident_alerts_flush_local');
+            return \AidlyIncidentAlerts\Agent\SelfTest\Sandbox::response(202);
         });
         $event = [
             'timestamp' => gmdate('c'),
@@ -349,7 +349,7 @@ class LocalStoreTest extends TestCase
     {
         global $wpdb;
         $store = new Store();
-        delete_option('aidly_website_watchdog_api_key');
+        delete_option('aidly_incident_alerts_api_key');
         $this->assert_true($store->capture([
             'timestamp' => gmdate('c'),
             'payload' => ['source' => 'first.php', 'details' => 'first'],
@@ -362,15 +362,15 @@ class LocalStoreTest extends TestCase
             'payload' => ['source' => 'second.php', 'details' => 'second'],
         ]));
         $this->assert_count(1, $this->http_calls());
-        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
+        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox'));
         $this->mock_http_response(202);
-        delete_transient('aidly_website_watchdog_backoff');
+        delete_transient('aidly_incident_alerts_backoff');
         $this->assert_true($store->capture([
             'timestamp' => gmdate('c'),
             'payload' => ['source' => 'third.php', 'details' => 'third'],
         ]));
         $this->assert_count(2, $this->http_calls());
-        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'watchdog_outbox'));
+        $this->assert_same('2', $wpdb->get_var('SELECT COUNT(*) FROM ' . $wpdb->prefix . 'aidly_incident_alerts_outbox'));
     }
 
     public function test_rest_status_requires_key_and_checks_revision(): void
@@ -382,7 +382,7 @@ class LocalStoreTest extends TestCase
             'payload' => ['source' => 'example.php', 'details' => 'private'],
         ]));
         $incident = $store->list_incidents(1)[0];
-        $route = '/aidly-website-watchdog/v1/incidents/' . $incident['id'] . '/status';
+        $route = '/aidly-incident-alerts/v1/incidents/' . $incident['id'] . '/status';
         $body = ['expected_revision' => 1, 'status' => 'resolved', 'mute_future' => false];
         $this->assert_status($this->rest('POST', $route, ['json' => $body]), 401);
         $options = ['json' => $body, 'headers' => ['Authorization' => 'Bearer selftest-key']];

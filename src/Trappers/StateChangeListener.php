@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Trappers;
+namespace AidlyIncidentAlerts\Agent\Trappers;
 
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Local\Store;
 
 class StateChangeListener
 {
@@ -190,7 +190,7 @@ class StateChangeListener
     protected function dispatch(array $payload): void
     {
         if (!$this->store->record_change($payload, true)) {
-            error_log('Website Watchdog could not record a local state change.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('Aidly Incident Alerts could not record a local state change.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
         }
         $this->http_client->dispatch($payload);
     }

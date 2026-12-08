@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Http;
+namespace AidlyIncidentAlerts\Agent\Http;
 
 /**
  * Drops repeats of the same incident within a short window so a hot loop firing one error
@@ -8,7 +8,7 @@ namespace WebsiteWatchdog\Agent\Http;
  */
 class EventDeduper
 {
-    private const SEEN_KEY = 'aidly_website_watchdog_event_seen';
+    private const SEEN_KEY = 'aidly_incident_alerts_event_seen';
     private const WINDOW = 60;
     private const MAX_SEEN = 100;
 

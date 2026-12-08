@@ -1,9 +1,9 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Tests\Unit;
+namespace AidlyIncidentAlerts\Agent\Tests\Unit;
 
-use WebsiteWatchdog\Agent\Local\Store;
-use WebsiteWatchdog\Agent\Tests\TestCase;
+use AidlyIncidentAlerts\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Tests\TestCase;
 use WPState;
 
 /**
@@ -19,15 +19,15 @@ class LocalFallbackTest extends TestCase
         if (!defined('ARRAY_A')) {
             define('ARRAY_A', 'ARRAY_A');
         }
-        WPState::$options['aidly_website_watchdog_local_schema_version'] = '4';
-        WPState::$options['aidly_website_watchdog_notification_method'] = 'cloud';
-        WPState::$options['aidly_website_watchdog_notification_email'] = 'alerts@example.com';
+        WPState::$options['aidly_incident_alerts_local_schema_version'] = '4';
+        WPState::$options['aidly_incident_alerts_notification_method'] = 'cloud';
+        WPState::$options['aidly_incident_alerts_notification_email'] = 'alerts@example.com';
         $GLOBALS['wpdb'] = new FallbackDatabase();
     }
 
     public function test_fallback_is_sent_once_and_unknown_events_are_rejected(): void
     {
-        $store = new \WebsiteWatchdog\Agent\Local\Store();
+        $store = new \AidlyIncidentAlerts\Agent\Local\Store();
         $this->assertSame('sent', $store->send_fallback('event'));
         $this->assertSame('sent', $store->send_fallback('event'));
         $this->assertSame('not_found', $store->send_fallback('unknown'));
@@ -37,7 +37,7 @@ class LocalFallbackTest extends TestCase
 
     public function test_failed_mail_can_be_retried(): void
     {
-        $store = new \WebsiteWatchdog\Agent\Local\Store();
+        $store = new \AidlyIncidentAlerts\Agent\Local\Store();
         WPState::$mail_result = false;
         $this->assertFailedFallback($store, 'event');
         WPState::$mail_result = true;
@@ -48,7 +48,7 @@ class LocalFallbackTest extends TestCase
 
     public function test_unverified_cloud_connection_sends_fallback_after_capture(): void
     {
-        $store = new \WebsiteWatchdog\Agent\Local\Store();
+        $store = new \AidlyIncidentAlerts\Agent\Local\Store();
         $this->assertTrue($store->capture([
             'timestamp' => gmdate('c'),
             'payload' => ['severity' => 'critical', 'source' => 'PRIVATE_SOURCE', 'details' => 'PRIVATE_DETAILS'],
@@ -57,12 +57,12 @@ class LocalFallbackTest extends TestCase
         $this->assertSame('alerts@example.com', WPState::$mail_calls[0]['to']);
         $this->assertStringContainsString('Severity: critical', WPState::$mail_calls[0]['message']);
         $this->assertStringNotContainsString('PRIVATE', WPState::$mail_calls[0]['message']);
-        $this->assertNotEmpty(WPState::$scheduled['aidly_website_watchdog_flush_local']);
+        $this->assertNotEmpty(WPState::$scheduled['aidly_incident_alerts_flush_local']);
     }
 
     public function test_expiry_fallback_is_validated_and_deduplicated(): void
     {
-        $store = new \WebsiteWatchdog\Agent\Local\Store();
+        $store = new \AidlyIncidentAlerts\Agent\Local\Store();
         $ssl = ['kind' => 'ssl', 'expires_at' => '2026-12-10T12:00:00.000Z'];
         $domain = ['kind' => 'domain', 'expires_at' => '2026-12-11T12:00:00.000Z'];
         $this->assertSame('sent', $store->send_fallback('ssl-event', $ssl));
@@ -79,7 +79,7 @@ class LocalFallbackTest extends TestCase
 
     public function test_failed_expiry_mail_can_be_retried(): void
     {
-        $store = new \WebsiteWatchdog\Agent\Local\Store();
+        $store = new \AidlyIncidentAlerts\Agent\Local\Store();
         $expiry = ['kind' => 'ssl', 'expires_at' => '2026-12-10T12:00:00.000Z'];
         WPState::$mail_result = false;
         $this->assertFailedFallback($store, 'expiry-event', $expiry);
@@ -91,7 +91,7 @@ class LocalFallbackTest extends TestCase
 
     private function assertFailedFallback(Store $store, string $event_id, ?array $expiry = null): void
     {
-        $log = tempnam(sys_get_temp_dir(), 'watchdog-test-');
+        $log = tempnam(sys_get_temp_dir(), 'aidly-incident-alerts-test-');
         $this->assertNotFalse($log);
         $previous_log = ini_set('error_log', $log);
         try {
@@ -99,8 +99,8 @@ class LocalFallbackTest extends TestCase
             $this->assertSame('error', $store->send_fallback($event_id, $expiry));
             $contents = file_get_contents($log);
             $this->assertNotFalse($contents);
-            $this->assertStringContainsString('Website Watchdog could not send an incident alert using WordPress mail.', $contents);
-            $this->assertStringContainsString('Website Watchdog could not send a fallback incident alert.', $contents);
+            $this->assertStringContainsString('Aidly Incident Alerts could not send an incident alert using WordPress mail.', $contents);
+            $this->assertStringContainsString('Aidly Incident Alerts could not send a fallback incident alert.', $contents);
         } finally {
             if (false !== $previous_log) {
                 ini_set('error_log', $previous_log);
@@ -133,16 +133,16 @@ class FallbackDatabase
 
     public function get_row(array $query, $format)
     {
-        if (false !== strpos($query[0], 'watchdog')) {
+        if (false !== strpos($query[0], 'aidly_incident_alerts')) {
             throw new \RuntimeException('Unexpected unprepared table name');
         }
-        if ('wp_watchdog_fallback_alerts' === $query[1][0]) {
+        if ('wp_aidly_incident_alerts_fallback_alerts' === $query[1][0]) {
             if (isset($this->alerts[$query[1][1]])) {
                 return $this->alerts[$query[1][1]];
             }
             return 'event' === $query[1][1] ? ['incident_id' => 'incident', 'sent' => $this->sent] : null;
         }
-        if ('wp_watchdog_incidents' === $query[1][0]) {
+        if ('wp_aidly_incident_alerts_incidents' === $query[1][0]) {
             if ($this->incident) {
                 return $this->incident;
             }
@@ -166,7 +166,7 @@ class FallbackDatabase
             return 1;
         }
         if (false !== strpos($query[0], 'INSERT INTO')) {
-            if ('wp_watchdog_fallback_alerts' === $query[1][0]) {
+            if ('wp_aidly_incident_alerts_fallback_alerts' === $query[1][0]) {
                 if (!isset($this->alerts[$query[1][1]])) {
                     $this->alerts[$query[1][1]] = ['incident_id' => $query[1][2], 'sent' => 0];
                 }
@@ -188,7 +188,7 @@ class FallbackDatabase
 
     public function insert($table, $values, $formats)
     {
-        if ('wp_watchdog_fallback_alerts' === $table) {
+        if ('wp_aidly_incident_alerts_fallback_alerts' === $table) {
             $this->alerts[$values['event_id']] = ['incident_id' => $values['incident_id'], 'sent' => 0];
         }
         return 1;

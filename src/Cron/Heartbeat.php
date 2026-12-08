@@ -1,10 +1,10 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Cron;
+namespace AidlyIncidentAlerts\Agent\Cron;
 
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\Http\Queue;
-use WebsiteWatchdog\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\Http\Queue;
+use AidlyIncidentAlerts\Agent\Local\Store;
 
 class Heartbeat
 {
@@ -12,17 +12,17 @@ class Heartbeat
     {
         add_filter('cron_schedules', [$this, 'register_schedule']);
 
-        if (!wp_next_scheduled('aidly_website_watchdog_retry_queue')) {
-            wp_schedule_event(time(), '15minutes', 'aidly_website_watchdog_retry_queue');
+        if (!wp_next_scheduled('aidly_incident_alerts_retry_queue')) {
+            wp_schedule_event(time(), '15minutes', 'aidly_incident_alerts_retry_queue');
         }
 
-        if (!wp_next_scheduled('aidly_website_watchdog_heartbeat')) {
-            wp_schedule_event(time(), '15minutes', 'aidly_website_watchdog_heartbeat');
+        if (!wp_next_scheduled('aidly_incident_alerts_heartbeat')) {
+            wp_schedule_event(time(), '15minutes', 'aidly_incident_alerts_heartbeat');
         }
 
-        add_action('aidly_website_watchdog_retry_queue', [$this, 'run_queue_flush']);
-        add_action('aidly_website_watchdog_heartbeat', [$this, 'send_ping']);
-        add_action('aidly_website_watchdog_flush_local', [$this, 'flush_local']);
+        add_action('aidly_incident_alerts_retry_queue', [$this, 'run_queue_flush']);
+        add_action('aidly_incident_alerts_heartbeat', [$this, 'send_ping']);
+        add_action('aidly_incident_alerts_flush_local', [$this, 'flush_local']);
     }
 
     public function register_schedule(array $schedules): array
@@ -30,7 +30,7 @@ class Heartbeat
         if (!isset($schedules['15minutes'])) {
             $schedules['15minutes'] = [
                 'interval' => 15 * MINUTE_IN_SECONDS,
-                'display' => __('Every 15 Minutes', 'aidly-website-watchdog'),
+                'display' => __('Every 15 Minutes', 'aidly-incident-alerts'),
             ];
         }
 
@@ -63,11 +63,11 @@ class Heartbeat
             'event_type' => 'site_ping',
             'timestamp' => gmdate('c'),
             'payload' => [
-                'agent_version' => WEBSITE_WATCHDOG_VERSION,
+                'agent_version' => AIDLY_INCIDENT_ALERTS_VERSION,
                 'wp_version' => get_bloginfo('version'),
                 'php_version' => PHP_VERSION,
                 'site_url' => home_url(),
             ],
-        ], false, '/' . WEBSITE_WATCHDOG_API_VERSION . '/sites/ping');
+        ], false, '/' . AIDLY_INCIDENT_ALERTS_API_VERSION . '/sites/ping');
     }
 }

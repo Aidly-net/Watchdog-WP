@@ -1,12 +1,12 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Rest;
+namespace AidlyIncidentAlerts\Agent\Rest;
 
 use WP_REST_Request;
 use WP_REST_Response;
-use WebsiteWatchdog\Agent\Http\Client;
-use WebsiteWatchdog\Agent\IncidentPayload;
-use WebsiteWatchdog\Agent\Local\Store;
+use AidlyIncidentAlerts\Agent\Http\Client;
+use AidlyIncidentAlerts\Agent\IncidentPayload;
+use AidlyIncidentAlerts\Agent\Local\Store;
 
 class JsErrorEndpoint
 {
@@ -16,9 +16,9 @@ class JsErrorEndpoint
     private const RATE_HOUR_WINDOW = 3600;
     private const HOURLY_UNIQUE_RATE_LIMIT = 6;
     private const SITEWIDE_RATE_LIMIT = 10;
-    private const SITEWIDE_RATE_KEY = 'aidly_website_watchdog_js_site_rate';
+    private const SITEWIDE_RATE_KEY = 'aidly_incident_alerts_js_site_rate';
     private const ALLOWED_FIELDS = ['type', 'message', 'source', 'line', 'column', 'stack', 'url'];
-    private const SEEN_KEY = 'aidly_website_watchdog_js_seen';
+    private const SEEN_KEY = 'aidly_incident_alerts_js_seen';
     private const DEDUPE_WINDOW = 3600;
     private const MAX_SEEN = 100;
 
@@ -34,7 +34,7 @@ class JsErrorEndpoint
     public function register(): void
     {
         add_action('rest_api_init', function (): void {
-            register_rest_route('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/js-error', [
+            register_rest_route('aidly-incident-alerts/' . AIDLY_INCIDENT_ALERTS_API_VERSION, '/js-error', [
                 'methods' => 'POST',
                 'callback' => [$this, 'handle_request'],
                 'permission_callback' => 'is_user_logged_in',
@@ -49,7 +49,7 @@ class JsErrorEndpoint
         }
 
         $client_address = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
-        $rate_key = 'aidly_website_watchdog_js_rate_' . md5($client_address);
+        $rate_key = 'aidly_incident_alerts_js_rate_' . md5($client_address);
         $requests = get_transient($rate_key);
         $requests = is_array($requests) ? $requests : [];
         $now = time();
@@ -90,7 +90,7 @@ class JsErrorEndpoint
 
         // The same error repeating (loops, every page view) is reported once per hour.
         $fingerprint = md5($message . '|' . $source . '|' . $line . '|' . $column);
-        $client_seen_key = 'aidly_website_watchdog_js_unique_rate_' . md5($client_address);
+        $client_seen_key = 'aidly_incident_alerts_js_unique_rate_' . md5($client_address);
         $client_seen = get_transient($client_seen_key);
         $client_seen = is_array($client_seen) ? $client_seen : [];
         $client_seen = array_filter($client_seen, static function ($timestamp) use ($now): bool {

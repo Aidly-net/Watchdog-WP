@@ -1,8 +1,8 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Local;
+namespace AidlyIncidentAlerts\Agent\Local;
 
-use WebsiteWatchdog\Agent\Sanitizer;
+use AidlyIncidentAlerts\Agent\Sanitizer;
 use WPState;
 
 class Store

@@ -1,6 +1,6 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\Rest;
+namespace AidlyIncidentAlerts\Agent\Rest;
 
 use WP_REST_Request;
 use WP_REST_Response;
@@ -10,7 +10,7 @@ class HealthEndpoint
     public function register(): void
     {
         add_action('rest_api_init', function (): void {
-            register_rest_route('aidly-website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/health', [
+            register_rest_route('aidly-incident-alerts/' . AIDLY_INCIDENT_ALERTS_API_VERSION, '/health', [
                 'methods' => 'GET',
                 'callback' => [$this, 'handle_request'],
                 'permission_callback' => [$this, 'authorize'],
@@ -19,11 +19,11 @@ class HealthEndpoint
     }
 
     /**
-     * The Watchdog SaaS authenticates with the site's API key as a Bearer token.
+     * The Aidly Incident Alerts service authenticates with the site's API key as a Bearer token.
      */
     public function authorize(WP_REST_Request $request): bool
     {
-        $stored_key = (string) get_option('aidly_website_watchdog_api_key', '');
+        $stored_key = (string) get_option('aidly_incident_alerts_api_key', '');
         if ('' === $stored_key) {
             return false;
         }
@@ -40,8 +40,8 @@ class HealthEndpoint
     {
         $response = new WP_REST_Response([
             'ok' => true,
-            'site_id' => (string) get_option('aidly_website_watchdog_site_id', ''),
-            'agent_version' => WEBSITE_WATCHDOG_VERSION,
+            'site_id' => (string) get_option('aidly_incident_alerts_site_id', ''),
+            'agent_version' => AIDLY_INCIDENT_ALERTS_VERSION,
             'wp_version' => (string) get_bloginfo('version'),
             'php_version' => PHP_VERSION,
             'timestamp' => gmdate('c'),

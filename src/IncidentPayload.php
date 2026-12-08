@@ -1,8 +1,8 @@
 <?php
 
-namespace WebsiteWatchdog\Agent;
+namespace AidlyIncidentAlerts\Agent;
 
-use WebsiteWatchdog\Agent\Http\PayloadLimiter;
+use AidlyIncidentAlerts\Agent\Http\PayloadLimiter;
 
 /**
  * Builds incident events in the unified contract shared with on-demand incidents:

@@ -1,8 +1,8 @@
 <?php
 
-namespace WebsiteWatchdog\Agent\SelfTest\Cases;
+namespace AidlyIncidentAlerts\Agent\SelfTest\Cases;
 
-use WebsiteWatchdog\Agent\SelfTest\TestCase;
+use AidlyIncidentAlerts\Agent\SelfTest\TestCase;
 
 /**
  * uninstall.php deletes data and so is never executed here; instead we verify it cleans up everything the plugin stores.
@@ -12,7 +12,7 @@ class UninstallTest extends TestCase
     private function source(): string
     {
         $combined = '';
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(WEBSITE_WATCHDOG_PATH . 'src', \FilesystemIterator::SKIP_DOTS));
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(AIDLY_INCIDENT_ALERTS_PATH . 'src', \FilesystemIterator::SKIP_DOTS));
         foreach ($iterator as $file) {
             if ('php' === $file->getExtension()) {
                 $combined .= file_get_contents($file->getPathname()) . "\n";
@@ -24,12 +24,12 @@ class UninstallTest extends TestCase
 
     private function uninstall_source(): string
     {
-        return (string) file_get_contents(WEBSITE_WATCHDOG_PATH . 'uninstall.php');
+        return (string) file_get_contents(AIDLY_INCIDENT_ALERTS_PATH . 'uninstall.php');
     }
 
     public function test_uninstall_removes_every_option_the_plugin_stores(): void
     {
-        preg_match_all("/(?:get|update|delete)_option\(\s*'(aidly_website_watchdog_[a-z_]+)'/", $this->source(), $matches);
+        preg_match_all("/(?:get|update|delete)_option\(\s*'(aidly_incident_alerts_[a-z_]+)'/", $this->source(), $matches);
         $options = array_unique($matches[1]);
         $this->assert_not_empty($options);
 
