@@ -32,6 +32,7 @@ class Settings
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_notices', [$this, 'render_verification_notice']);
         add_action('admin_notices', [$this, 'render_fallback_notice']);
+        add_action('admin_notices', [$this, 'render_storage_notice']);
         add_action('admin_post_website_watchdog_test_event', [$this, 'handle_test_event']);
         add_action('admin_post_website_watchdog_test_incident', [$this, 'handle_test_incident']);
         add_action('admin_post_website_watchdog_test_error_handler', [$this, 'handle_test_error_handler']);
@@ -210,7 +211,7 @@ class Settings
 
         add_settings_field(
             'website_watchdog_usage_telemetry',
-            __('Anonymous usage statistics', 'website-watchdog'),
+            __('Pseudonymous usage statistics', 'website-watchdog'),
             [$this, 'render_usage_telemetry_field'],
             'website_watchdog_settings_group',
             'website_watchdog_main'
@@ -287,7 +288,7 @@ class Settings
         $consent = (bool) get_option('website_watchdog_usage_telemetry', false);
         echo '<input type="hidden" name="website_watchdog_usage_telemetry" value="0" />';
         echo '<label><input type="checkbox" name="website_watchdog_usage_telemetry" value="1" ' . checked($consent, true, false) . ' /> '
-            . esc_html__('Send anonymous usage information such as WordPress/Plugin/PHP versions.', 'website-watchdog') . '</label>';
+            . esc_html__('Send pseudonymous usage information such as WordPress/Plugin/PHP versions.', 'website-watchdog') . '</label>';
         echo '<p class="description">' . esc_html__('No incident details, error messages, or custom event data are sent. Help us improve Website Watchdog.', 'website-watchdog') . '</p>';
         echo '<p class="description">' . esc_html__('A random installation ID is used to count opt-in installations. Reports do not include your site URL or API key.', 'website-watchdog') . '</p>';
     }
@@ -346,6 +347,17 @@ class Settings
         $url = admin_url('admin.php?page=website-watchdog-settings');
         echo '<div class="notice notice-warning"><p>' . esc_html__('Website Watchdog: Set a recipient e-mail address to enable fallback incident alerts.', 'website-watchdog')
             . ' <a href="' . esc_url($url) . '">' . esc_html__('Notification settings', 'website-watchdog') . '</a></p></div>';
+    }
+
+    public function render_storage_notice(): void
+    {
+        if (!current_user_can('manage_options') || !get_option('website_watchdog_storage_error', false)) {
+            return;
+        }
+
+        echo '<div class="notice notice-error"><p><strong>' . esc_html__('Website Watchdog:', 'website-watchdog') . '</strong> '
+            . esc_html__('Local database tables could not be created or updated. Check database permissions and the server error log; incident monitoring may not work until this is resolved.', 'website-watchdog')
+            . '</p></div>';
     }
 
     public function handle_test_event(): void

@@ -1,6 +1,6 @@
 (function () {
     if (!window || !navigator || !window.location) { return; }
-    var endpoint = '/wp-json/website-watchdog/v1/js-error';
+    var endpoint = websiteWatchdogFrontend.endpoint;
     var ignored = /chrome-extension|moz-extension|safari-extension|edge-extension|script error|ResizeObserver loop|csp/i;
     var maxBodyBytes = 16384;
     function jsonBytes(value) {
@@ -50,14 +50,23 @@
     function send(payload) {
         try {
             payload = fitTransport(payload);
-            if (typeof navigator.sendBeacon === 'function') {
-                navigator.sendBeacon(endpoint, JSON.stringify(payload));
-                return;
-            }
             if (typeof fetch === 'function') {
-                fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true });
+                fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': websiteWatchdogFrontend.nonce },
+                    body: JSON.stringify(payload),
+                    keepalive: true
+                }).then(function (response) {
+                    if (!response.ok) { console.warn('Website Watchdog: JavaScript error report was rejected.', response.status); }
+                }).catch(function (error) {
+                    console.warn('Website Watchdog: Unable to send JavaScript error report.', error);
+                });
+            } else {
+                console.warn('Website Watchdog: Fetch is unavailable; JavaScript error report was not sent.');
             }
-        } catch (e) { }
+        } catch (e) {
+            console.warn('Website Watchdog: Unable to send JavaScript error report.', e);
+        }
     }
     function clean(value, maxLength) {
         if (typeof value === 'string') {

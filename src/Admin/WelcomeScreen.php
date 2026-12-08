@@ -9,8 +9,21 @@ class WelcomeScreen
     public function register(): void
     {
         add_action('admin_init', [$this, 'redirect_after_activation'], 1);
+        add_action('current_screen', [$this, 'ensure_admin_title']);
         add_action('admin_menu', [$this, 'add_page']);
         add_action('admin_post_website_watchdog_complete_welcome', [$this, 'complete']);
+    }
+
+    public function ensure_admin_title($screen): void
+    {
+        if (!is_object($screen) || !isset($screen->id) || 'admin_page_website-watchdog-welcome' !== $screen->id) {
+            return;
+        }
+
+        global $title;
+        if (!isset($title) || !is_string($title)) {
+            $title = __('Website Watchdog is ready', 'website-watchdog');
+        }
     }
 
     public function redirect_after_activation(): void
@@ -83,7 +96,7 @@ class WelcomeScreen
                 <p>
                     <label>
                         <input type="checkbox" name="send_usage" value="1" />
-                        <?php echo esc_html__('Send anonymous usage information such as WordPress/Plugin/PHP versions.', 'website-watchdog'); ?>
+                        <?php echo esc_html__('Send pseudonymous usage information such as WordPress/Plugin/PHP versions.', 'website-watchdog'); ?>
                         <strong><?php echo esc_html__('No incident details, error messages, or custom event data are sent.', 'website-watchdog'); ?></strong>
                     </label>
                 </p>

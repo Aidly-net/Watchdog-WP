@@ -54,6 +54,9 @@ final class Sandbox
         'website_watchdog_offline_queue',
         'website_watchdog_notification_email',
         'website_watchdog_notification_method',
+        'website_watchdog_local_schema_version',
+        'website_watchdog_storage_error',
+        'website_watchdog_welcome_pending',
     ];
     const TRANSIENTS = [
         'website_watchdog_cooldown',
@@ -89,9 +92,14 @@ final class Sandbox
         return self::$missing;
     }
 
-    public static function js_rate_transient(): string
+    private static function js_transients(): array
     {
-        return 'website_watchdog_js_rate_' . md5(self::TEST_IP);
+        $transients = ['website_watchdog_js_site_rate'];
+        foreach ([self::TEST_IP, '192.0.2.78', '192.0.2.79'] as $address) {
+            $transients[] = 'website_watchdog_js_rate_' . md5($address);
+            $transients[] = 'website_watchdog_js_unique_rate_' . md5($address);
+        }
+        return $transients;
     }
 
     public static function load_admin_includes(): void
@@ -131,7 +139,7 @@ final class Sandbox
             $state['options'][$name] = get_option($name, self::missing());
         }
 
-        $transients = array_merge(self::TRANSIENTS, [self::js_rate_transient()]);
+        $transients = array_merge(self::TRANSIENTS, self::js_transients());
         foreach ($transients as $name) {
             $value = get_transient($name);
             if (false !== $value) {
@@ -196,7 +204,7 @@ final class Sandbox
             unset($wp_filter[self::PRE_UPDATE_HOOK]);
         }
 
-        $transients = array_merge(self::TRANSIENTS, [self::js_rate_transient()]);
+        $transients = array_merge(self::TRANSIENTS, self::js_transients());
         foreach ($transients as $name) {
             delete_transient($name);
         }

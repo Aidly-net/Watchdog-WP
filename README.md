@@ -1,6 +1,6 @@
-# Website Watchdog
+# Aidly Website Watchdog
 
-Website Watchdog is a lightweight WordPress monitoring agent for independent
+Aidly Website Watchdog is a lightweight WordPress monitoring agent for independent
 developers and site owners. It captures PHP fatal errors, unhandled
 exceptions, browser JavaScript errors, and important WordPress state changes,
 groups and correlates incidents locally, and sends minimal alerts either by
@@ -13,7 +13,8 @@ Website Watchdog is an independent software project operated by Aidly.net.
 ## Features
 
 - Captures PHP fatal errors and uncaught exceptions.
-- Reports browser JavaScript errors through a WordPress REST endpoint.
+- Reports frontend JavaScript errors for logged-in users through an authenticated WordPress REST endpoint. Visitors who are not logged in are not monitored; any logged-in user can submit a report, so reports are not proof that an error occurred.
+- Limits JavaScript error requests to 10 per IP per minute, 6 unique error fingerprints per IP per rolling hour, and 10 new incidents site-wide in any rolling hour. The site-wide cap does not require incidents to be spaced out; after the tenth is captured, new incidents are rejected until earlier captures age out of the hour. Repeated errors are deduplicated.
 - Tracks plugin, theme, and WordPress update-related state changes.
 - Removes sensitive field values and URL query strings before transmission.
 - Queues events locally when the service cannot be reached.
@@ -63,9 +64,9 @@ only in Cloud mode. Plugin and theme names and versions may reveal
 installed software. Optional pseudonymous version reports are sent only after
 consent and are independent of the notification method. A random installation
 ID lets the service associate reports from the same installation, so they are
-not fully anonymous. The plugin currently labels this setting "Anonymous usage
+not fully anonymous. The plugin currently labels this setting "Pseudonymous usage
 statistics". To opt out, open **Website Watchdog > Notification**, clear the
-anonymous usage checkbox, and save settings. Reporting stops, and the plugin
+pseudonymous usage checkbox, and save settings. Reporting stops, and the plugin
 schedules a request to delete this installation's usage record. The service
 uses a hash of the installation ID to find the record without receiving the
 site URL. Keep the plugin active so WP-Cron can send the request; failures are

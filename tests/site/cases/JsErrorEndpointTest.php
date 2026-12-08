@@ -15,6 +15,7 @@ class JsErrorEndpointTest extends TestCase
         $_SERVER['REMOTE_ADDR'] = Sandbox::TEST_IP;
         $this->use_notification_method('cloud');
         $this->configure_verified_key();
+        $this->as_admin();
     }
 
     private function post(array $json): \WP_REST_Response
@@ -22,10 +23,18 @@ class JsErrorEndpointTest extends TestCase
         return $this->rest('POST', self::ROUTE, ['json' => $json]);
     }
 
-    public function test_route_is_public_and_forwards_error(): void
+    public function test_visitor_cannot_create_an_incident(): void
     {
         $this->as_visitor();
+        $response = $this->post(['type' => 'window.onerror', 'message' => 'Boom']);
 
+        $this->assert_status($response, 401);
+        $this->assert_count(0, $this->local_payloads('incidents'));
+        $this->assert_count(0, $this->http_calls());
+    }
+
+    public function test_admin_can_report_an_error(): void
+    {
         $response = $this->post(['type' => 'window.onerror', 'message' => 'Boom']);
 
         $this->assert_status($response, 200);
@@ -35,6 +44,18 @@ class JsErrorEndpointTest extends TestCase
         $this->assert_same('js_error:window.onerror', $body['payload']['error_type']);
         $this->assert_same('Boom', $body['payload']['details']);
         $this->assert_same('warning', $body['payload']['severity']);
+    }
+
+    public function test_subscriber_can_report_an_error(): void
+    {
+        $users = get_users(['role' => 'subscriber', 'number' => 1, 'fields' => 'ID']);
+        if (!$users) {
+            $this->skip('No subscriber user available on this site.');
+        }
+        wp_set_current_user($users[0]);
+
+        $this->assert_status($this->post(['message' => 'Subscriber error']), 200);
+        $this->assert_same('Subscriber error', $this->last_local_payload('incidents')['details']);
     }
 
     public function test_rejects_oversized_body(): void
@@ -53,10 +74,8 @@ class JsErrorEndpointTest extends TestCase
         $this->assert_count(0, $this->http_calls());
     }
 
-    public function test_accepts_text_plain_body_sent_by_send_beacon(): void
+    public function test_accepts_text_plain_json_body(): void
     {
-        $this->as_visitor();
-
         $response = $this->rest('POST', self::ROUTE, [
             'headers' => ['content-type' => 'text/plain;charset=UTF-8'],
             'raw' => '{"type":"window.onerror","message":"Beacon boom","line":1}',
@@ -83,7 +102,39 @@ class JsErrorEndpointTest extends TestCase
 
         $_SERVER['REMOTE_ADDR'] = '192.0.2.78';
         $this->assert_status($this->post(['message' => 'x']), 200);
-        delete_transient('website_watchdog_js_rate_' . md5('192.0.2.78'));
+    }
+
+    public function test_unique_error_limit_is_per_ip(): void
+    {
+        $this->mock_http_response(202);
+        for ($i = 0; $i < 6; $i++) {
+            $this->assert_status($this->post(['message' => 'unique-' . $i]), 200);
+        }
+        $this->assert_status($this->post(['message' => 'unique-0']), 200);
+        $this->assert_status($this->post(['message' => 'unique-6']), 429);
+
+        $_SERVER['REMOTE_ADDR'] = '192.0.2.78';
+        $this->assert_status($this->post(['message' => 'unique-6']), 200);
+        $this->assert_count(7, $this->local_payloads('incidents'));
+    }
+
+    public function test_sitewide_limit_allows_a_burst_and_blocks_for_the_hour(): void
+    {
+        $this->mock_http_response(202);
+        for ($i = 0; $i < 10; $i++) {
+            $_SERVER['REMOTE_ADDR'] = $i < 5 ? Sandbox::TEST_IP : '192.0.2.78';
+            $this->assert_status($this->post(['message' => 'burst-' . $i]), 200);
+        }
+        $_SERVER['REMOTE_ADDR'] = '192.0.2.79';
+        $this->assert_status($this->post(['message' => 'burst-0']), 200);
+        $this->assert_status($this->post(['message' => 'burst-10']), 429);
+        $this->assert_count(10, $this->local_payloads('incidents'));
+
+        set_transient('website_watchdog_js_site_rate', array_fill(0, 10, time() - 3540), 3600);
+        $this->assert_status($this->post(['message' => 'burst-10']), 429);
+        set_transient('website_watchdog_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
+        $this->assert_status($this->post(['message' => 'burst-10']), 200);
+        $this->assert_count(11, $this->local_payloads('incidents'));
     }
 
     public function test_only_allowed_fields_are_forwarded_and_sanitized(): void

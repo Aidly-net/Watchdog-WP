@@ -49,9 +49,18 @@ class EnvironmentTest extends TestCase
         $this->assert_true(version_compare(get_bloginfo('version'), $required, '>='), 'WordPress ' . get_bloginfo('version') . ' is below the declared minimum ' . $required);
     }
 
+    public function test_plugin_header_declares_platform_requirements(): void
+    {
+        $plugin = (string) file_get_contents(WEBSITE_WATCHDOG_PATH . 'website-watchdog.php');
+        $this->assert_same(1, preg_match('/^\s*\*\s*Requires at least:\s*(\S+)/mi', $plugin, $wordpress));
+        $this->assert_same(1, preg_match('/^\s*\*\s*Requires PHP:\s*(\S+)/mi', $plugin, $php));
+        $this->assert_same($this->readme_field('Requires at least'), $wordpress[1]);
+        $this->assert_same($this->readme_field('Requires PHP'), $php[1]);
+    }
+
     public function test_required_php_extensions_are_loaded(): void
     {
-        foreach (['json', 'mbstring'] as $extension) {
+        foreach (['json'] as $extension) {
             $this->assert_true(extension_loaded($extension), 'Missing PHP extension: ' . $extension);
         }
     }

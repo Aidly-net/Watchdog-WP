@@ -1,18 +1,39 @@
 <?php
 
 /**
- * Plugin Name: Website Watchdog - PHP Error & Incident Alerts
+ * Plugin Name: Aidly Website Watchdog - Incident Alerts and Error Monitor
  * Plugin URI: https://wd.aidly.net/
- * Description: WordPress Agent plugin for Website Watchdog.
+ * Description: WordPress Agent plugin for Aidly Website Watchdog.
  * Version: 1.6.0
- * Author: aidly
+ * Requires at least: 6.5
+ * Requires PHP: 7.4
+ * Author: Aidly
+ * Author URI: https://wd.aidly.net/
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: website-watchdog
- * Icon URI: assets/icon-256x256.png
+ * Text Domain: aidly-website-watchdog
  */
 
 defined('ABSPATH') || exit;
+
+$website_watchdog_compatibility_error = null;
+if (version_compare(PHP_VERSION, '7.4', '<')) {
+    $website_watchdog_compatibility_error = __('Aidly Website Watchdog requires PHP 7.4 or newer.', 'aidly-website-watchdog');
+} elseif (!isset($GLOBALS['wp_version']) || version_compare($GLOBALS['wp_version'], '6.5', '<')) {
+    $website_watchdog_compatibility_error = __('Aidly Website Watchdog requires WordPress 6.5 or newer.', 'aidly-website-watchdog');
+} elseif (!extension_loaded('json')) {
+    $website_watchdog_compatibility_error = __('Aidly Website Watchdog requires the PHP JSON extension.', 'aidly-website-watchdog');
+}
+
+if (null !== $website_watchdog_compatibility_error) {
+    add_action('admin_notices', static function () use ($website_watchdog_compatibility_error): void {
+        if (current_user_can('activate_plugins')) {
+            echo '<div class="notice notice-error"><p>' . esc_html($website_watchdog_compatibility_error) . '</p></div>';
+        }
+    });
+
+    return;
+}
 
 if (!defined('WEBSITE_WATCHDOG_VERSION')) {
     define('WEBSITE_WATCHDOG_VERSION', '1.6.0');
@@ -55,10 +76,10 @@ if (defined('WEBSITE_WATCHDOG_SELFTEST') && WEBSITE_WATCHDOG_SELFTEST && is_admi
 }
 
 register_activation_hook(__FILE__, static function (): void {
+    (new \WebsiteWatchdog\Agent\Local\Store())->install();
     if (!get_option('website_watchdog_welcome_completed', false)) {
         update_option('website_watchdog_welcome_pending', 1, false);
     }
-    \WebsiteWatchdog\Agent\Api::send_plugin_state_event('plugin_activated');
 });
 
 register_deactivation_hook(__FILE__, static function (): void {

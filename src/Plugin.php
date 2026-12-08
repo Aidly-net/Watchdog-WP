@@ -47,6 +47,10 @@ class Plugin
 
     public function enqueue_frontend_script(): void
     {
+        if (!is_user_logged_in()) {
+            return;
+        }
+
         wp_enqueue_script(
             'website-watchdog-frontend',
             plugins_url('assets/js/website-watchdog-frontend.js', WEBSITE_WATCHDOG_PATH . 'website-watchdog.php'),
@@ -54,5 +58,9 @@ class Plugin
             WEBSITE_WATCHDOG_VERSION,
             true
         );
+        wp_localize_script('website-watchdog-frontend', 'websiteWatchdogFrontend', [
+            'endpoint' => rest_url('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION . '/js-error'),
+            'nonce' => wp_create_nonce('wp_rest'),
+        ]);
     }
 }

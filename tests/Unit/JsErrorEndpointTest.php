@@ -30,7 +30,7 @@ class JsErrorEndpointTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_register_adds_public_post_route(): void
+    public function test_register_adds_authenticated_post_route(): void
     {
         $this->endpoint->register();
         foreach (WPState::$actions['rest_api_init'] as $callback) {
@@ -39,7 +39,7 @@ class JsErrorEndpointTest extends TestCase
 
         $route = WPState::$routes['website-watchdog/v1/js-error'];
         $this->assertSame('POST', $route['methods']);
-        $this->assertSame('__return_true', $route['permission_callback']);
+        $this->assertSame('is_user_logged_in', $route['permission_callback']);
     }
 
     public function test_rejects_oversized_body(): void
@@ -68,6 +68,65 @@ class JsErrorEndpointTest extends TestCase
         }
 
         $this->assertSame(429, $this->endpoint->handle_request($request)->get_status());
+    }
+
+    public function test_rate_limits_after_six_unique_reports_per_client(): void
+    {
+        $this->store->expects($this->exactly(6))->method('capture')->willReturn(true);
+
+        for ($i = 0; $i < 6; $i++) {
+            $request = new WP_REST_Request(json_encode(['message' => 'unique-' . $i]));
+            $this->assertSame(200, $this->endpoint->handle_request($request)->get_status());
+        }
+
+        $this->assertSame(429, $this->endpoint->handle_request(new WP_REST_Request('{"message":"seventh"}'))->get_status());
+    }
+
+    public function test_duplicate_reports_do_not_consume_unique_per_client_limit(): void
+    {
+        $this->store->expects($this->exactly(6))->method('capture')->willReturn(true);
+
+        $repeated = new WP_REST_Request('{"message":"same"}');
+        $this->assertSame(200, $this->endpoint->handle_request($repeated)->get_status());
+        $this->assertSame(200, $this->endpoint->handle_request($repeated)->get_status());
+
+        for ($i = 0; $i < 5; $i++) {
+            $request = new WP_REST_Request(json_encode(['message' => 'unique-' . $i]));
+            $this->assertSame(200, $this->endpoint->handle_request($request)->get_status());
+        }
+
+        $this->assertSame(429, $this->endpoint->handle_request(new WP_REST_Request('{"message":"seventh-unique"}'))->get_status());
+    }
+
+    public function test_sitewide_rate_limit_caps_new_incidents_across_clients(): void
+    {
+        $this->store->expects($this->exactly(10))->method('capture')->willReturn(true);
+
+        for ($i = 0; $i < 10; $i++) {
+            $_SERVER['REMOTE_ADDR'] = '203.0.113.' . ($i + 1);
+            $response = $this->endpoint->handle_request(new WP_REST_Request(json_encode(['message' => 'error-' . $i])));
+            $this->assertSame(200, $response->get_status());
+        }
+
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.1';
+        $duplicate = $this->endpoint->handle_request(new WP_REST_Request('{"message":"error-0"}'));
+        $this->assertSame(200, $duplicate->get_status());
+        $this->assertTrue($duplicate->get_data()['duplicate']);
+
+        $_SERVER['REMOTE_ADDR'] = '198.51.100.1';
+        $response = $this->endpoint->handle_request(new WP_REST_Request('{"message":"one more"}'));
+
+        $this->assertSame(429, $response->get_status());
+    }
+
+    public function test_sitewide_limit_reopens_after_prior_incidents_age_out(): void
+    {
+        set_transient('website_watchdog_js_site_rate', array_fill(0, 10, time() - 3601), 3600);
+        $this->store->expects($this->once())->method('capture')->willReturn(true);
+
+        $response = $this->endpoint->handle_request(new WP_REST_Request('{"message":"after-window"}'));
+
+        $this->assertSame(200, $response->get_status());
     }
 
     public function test_forwards_only_allowed_sanitized_fields(): void

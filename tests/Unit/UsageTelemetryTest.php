@@ -9,7 +9,7 @@ use WPState;
 
 class UsageTelemetryTest extends TestCase
 {
-    public function test_report_contains_only_opted_in_anonymous_version_data(): void
+    public function test_report_contains_only_opted_in_pseudonymous_version_data(): void
     {
         WPState::$options['website_watchdog_usage_telemetry'] = 1;
         WPState::$options['website_watchdog_api_key'] = 'private-api-key';

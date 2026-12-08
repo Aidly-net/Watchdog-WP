@@ -107,7 +107,7 @@ class UsageTelemetry
 
         if (is_wp_error($response) || 200 > (int) wp_remote_retrieve_response_code($response)
             || 300 <= (int) wp_remote_retrieve_response_code($response)) {
-            self::log_failure('Could not send anonymous usage report.');
+            self::log_failure('Could not send pseudonymous usage report.');
             wp_schedule_single_event(time() + HOUR_IN_SECONDS, self::REPORT_HOOK);
         }
     }
@@ -128,7 +128,7 @@ class UsageTelemetry
 
         if (is_wp_error($response) || 200 > (int) wp_remote_retrieve_response_code($response)
             || 300 <= (int) wp_remote_retrieve_response_code($response)) {
-            self::log_failure('Could not delete anonymous usage report.');
+            self::log_failure('Could not delete pseudonymous usage report.');
             wp_schedule_single_event(time() + HOUR_IN_SECONDS, self::FORGET_HOOK);
         }
     }

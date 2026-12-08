@@ -223,6 +223,30 @@ class SettingsTest extends TestCase
         }
     }
 
+    public function test_welcome_screen_sets_title_when_wordpress_title_is_null(): void
+    {
+        global $title;
+        $had_title = array_key_exists('title', $GLOBALS);
+        $original_title = $had_title ? $title : null;
+        $welcome = new WelcomeScreen();
+
+        try {
+            $title = null;
+            $welcome->ensure_admin_title((object) ['id' => 'admin_page_website-watchdog-welcome']);
+            $this->assert_same(__('Website Watchdog is ready', 'website-watchdog'), $title);
+
+            $title = 'Existing title';
+            $welcome->ensure_admin_title((object) ['id' => 'admin_page_website-watchdog-welcome']);
+            $this->assert_same('Existing title', $title);
+        } finally {
+            if ($had_title) {
+                $title = $original_title;
+            } else {
+                unset($GLOBALS['title']);
+            }
+        }
+    }
+
     // ---- rendering ----------------------------------------------------------------------------------------------
 
     public function test_section_intro_renders_paragraph(): void
@@ -274,6 +298,19 @@ class SettingsTest extends TestCase
         $this->set_option(self::OPTION, 'k');
         $this->as_visitor();
         $this->assert_same('', $this->output('render_verification_notice'), 'non-admin');
+    }
+
+    public function test_storage_failure_notice_explains_database_problem(): void
+    {
+        $this->as_admin();
+        $this->set_option('website_watchdog_storage_error', 1);
+
+        $out = $this->output('render_storage_notice');
+
+        $this->assert_contains('notice-error', $out);
+        $this->assert_contains('database permissions', $out);
+        $this->as_visitor();
+        $this->assert_same('', $this->output('render_storage_notice'));
     }
 
     public function test_test_result_notice_renders_escaped(): void

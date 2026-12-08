@@ -1,5 +1,5 @@
-=== Website Watchdog - PHP Error & Incident Alerts ===
-Contributors: aidly
+=== Aidly Website Watchdog - Incident Alerts and Error Monitor ===
+Contributors: Aidly
 Tags: error log, slack notifications, debugging, monitoring, fatal error
 Requires at least: 6.5
 Tested up to: 7.1
@@ -18,7 +18,8 @@ Choose E-mail to send minimal incident alerts through WordPress mail, or Cloud t
 
 = Features =
 
-* Captures PHP fatal errors, uncaught exceptions, and browser JavaScript errors locally.
+* Captures PHP fatal errors, uncaught exceptions, and frontend JavaScript errors from logged-in users locally. Visitors who are not logged in are not monitored, and reports from logged-in users are not proof that an error occurred.
+* Limits frontend JavaScript error requests to 10 per IP per minute, 6 unique error fingerprints per IP per rolling hour, and 10 new incidents site-wide in any rolling hour. The site-wide cap does not require incidents to be spaced out; after the tenth is captured, new incidents are rejected until earlier captures age out of the hour. Repeated errors are deduplicated.
 * Records plugin and theme installations and updates, plugin activations and deactivations, theme switches, and WordPress core updates.
 * Groups repeated incidents and shows potentially related changes from the preceding 15 minutes.
 * Provides administrator-only incident and event history tables and detailed views, including incident status and mute controls.
@@ -44,9 +45,9 @@ Website Watchdog Cloud is optional. Select Cloud in **Website Watchdog > Notific
 * **Cloud connection and heartbeat:** In Cloud mode, the site URL, API key for authentication, and plugin, PHP, and WordPress versions.
 * **Site changes:** In Cloud mode, plugin, theme, and core state-change events, including relevant names and details, are sent separately from incident notifications.
 * **Cloud incident notifications and status:** In Cloud mode, opaque identifiers, severity, revision, status, mute setting, last-seen time, an administrator incident link, and up to 20 approved recent plugin/theme changes (actions, names, timestamps, and available versions). The service uses these to deliver generic alerts and synchronize status and severity.
-* **Optional pseudonymous usage reports:** Only after opt-in, a random installation ID, WordPress/plugin/PHP versions, and whether Cloud notifications are enabled. The ID allows reports from the same installation to be associated, so the reports are pseudonymous rather than fully anonymous. The plugin currently labels this setting "Anonymous usage statistics". Reports do not include the site URL, API key, incident details, error messages, or custom event data. Reporting consent can be changed on the Notification tab regardless of the notification method.
+* **Optional pseudonymous usage reports:** Only after opt-in, a random installation ID, WordPress/plugin/PHP versions, and whether Cloud notifications are enabled. The ID allows reports from the same installation to be associated, so the reports are pseudonymous rather than fully anonymous. The plugin currently labels this setting "Pseudonymous usage statistics". Reports do not include the site URL, API key, incident details, error messages, or custom event data. Reporting consent can be changed on the Notification tab regardless of the notification method.
 
-To opt out, open **Website Watchdog > Notification**, clear the anonymous usage checkbox, and save settings. The plugin stops reporting and schedules a request to delete this installation's usage record from the service. The service uses a hash of the installation ID to find the record; the ID makes this deletion possible without sending the site URL. Keep the plugin active so WP-Cron can send the request. If the service is unavailable, the request is retried and deletion may be delayed. This removes the usage record, not Cloud account, incident, or event records.
+To opt out, open **Website Watchdog > Notification**, clear the pseudonymous usage checkbox, and save settings. The plugin stops reporting and schedules a request to delete this installation's usage record from the service. The service uses a hash of the installation ID to find the record; the ID makes this deletion possible without sending the site URL. Keep the plugin active so WP-Cron can send the request. If the service is unavailable, the request is retried and deletion may be delayed. This removes the usage record, not Cloud account, incident, or event records.
 
 Incident messages, sources, URLs, stack traces, and custom events remain on the WordPress site. WordPress-detected incident e-mails contain only generic wording, severity, and a local administrator link. Cloud SSL and domain expiry fallback e-mails contain the expiration type, UTC expiry time, site URL, and Cloud incidents link. Custom events are not included in Cloud incident notifications. The plugin redacts values under sensitive field names and removes URL query strings from sanitized data, but this is not a guarantee that all sensitive information is removed from free text or local records.
 

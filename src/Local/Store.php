@@ -19,6 +19,9 @@ class Store
     {
         global $wpdb;
         if (self::VERSION === get_option('website_watchdog_local_schema_version')) {
+            if (get_option('website_watchdog_storage_error', false)) {
+                delete_option('website_watchdog_storage_error');
+            }
             return true;
         }
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -72,20 +75,27 @@ class Store
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.SchemaChange
         foreach ([$incidents, $changes, $outbox, $alerts] as $table) {
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
-                error_log('Website Watchdog could not create local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                return false;
+                return $this->installation_failed('Website Watchdog could not create local storage.');
             }
         }
         if (!$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $changes, 'shareable'))
             || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'attempts'))
             || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $outbox, 'exhausted'))
             || !$wpdb->get_row($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $alerts, 'sent'))) {
-            error_log('Website Watchdog could not update local storage.'); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            return false;
+            return $this->installation_failed('Website Watchdog could not update local storage.');
         }
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.SchemaChange
         update_option('website_watchdog_local_schema_version', self::VERSION, false);
+        delete_option('website_watchdog_storage_error');
         return true;
+    }
+
+    private function installation_failed(string $message): bool
+    {
+        error_log($message); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        update_option('website_watchdog_storage_error', 1, false);
+
+        return false;
     }
 
     public function record_change(array $event, bool $shareable = false): bool

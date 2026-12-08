@@ -14,6 +14,7 @@ function website_watchdog_uninstall(): void
         'website_watchdog_notification_email',
         'website_watchdog_offline_queue',
         'website_watchdog_local_schema_version',
+        'website_watchdog_storage_error',
         'website_watchdog_welcome_pending',
         'website_watchdog_welcome_completed',
         'website_watchdog_usage_telemetry',
@@ -25,6 +26,7 @@ function website_watchdog_uninstall(): void
     }
 
     delete_transient('website_watchdog_js_seen');
+    delete_transient('website_watchdog_js_site_rate');
     delete_transient('website_watchdog_backoff');
     delete_transient('website_watchdog_delivery_failures');
     delete_transient('website_watchdog_event_seen');
@@ -32,6 +34,8 @@ function website_watchdog_uninstall(): void
     $transient_prefixes = [
         '_transient_website_watchdog_js_rate_',
         '_transient_timeout_website_watchdog_js_rate_',
+        '_transient_website_watchdog_js_unique_rate_',
+        '_transient_timeout_website_watchdog_js_unique_rate_',
     ];
 
     foreach ($transient_prefixes as $prefix) {

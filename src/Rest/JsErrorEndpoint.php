@@ -13,6 +13,10 @@ class JsErrorEndpoint
     private const MAX_BODY_BYTES = 16384;
     private const RATE_LIMIT = 10;
     private const RATE_WINDOW = 60;
+    private const RATE_HOUR_WINDOW = 3600;
+    private const HOURLY_UNIQUE_RATE_LIMIT = 6;
+    private const SITEWIDE_RATE_LIMIT = 10;
+    private const SITEWIDE_RATE_KEY = 'website_watchdog_js_site_rate';
     private const ALLOWED_FIELDS = ['type', 'message', 'source', 'line', 'column', 'stack', 'url'];
     private const SEEN_KEY = 'website_watchdog_js_seen';
     private const DEDUPE_WINDOW = 3600;
@@ -33,7 +37,7 @@ class JsErrorEndpoint
             register_rest_route('website-watchdog/' . WEBSITE_WATCHDOG_API_VERSION, '/js-error', [
                 'methods' => 'POST',
                 'callback' => [$this, 'handle_request'],
-                'permission_callback' => '__return_true',
+                'permission_callback' => 'is_user_logged_in',
             ]);
         });
     }
@@ -48,13 +52,14 @@ class JsErrorEndpoint
         $rate_key = 'website_watchdog_js_rate_' . md5($client_address);
         $requests = get_transient($rate_key);
         $requests = is_array($requests) ? $requests : [];
-        $requests = array_values(array_filter($requests, static function ($timestamp): bool {
-            return is_int($timestamp) && (time() - $timestamp) < self::RATE_WINDOW;
+        $now = time();
+        $requests = array_values(array_filter($requests, static function ($timestamp) use ($now): bool {
+            return is_int($timestamp) && ($now - $timestamp) >= 0 && ($now - $timestamp) < self::RATE_WINDOW;
         }));
         if (count($requests) >= self::RATE_LIMIT) {
             return new WP_REST_Response(['ok' => false, 'error' => 'Rate limit exceeded.'], 429);
         }
-        $requests[] = time();
+        $requests[] = $now;
         set_transient($rate_key, $requests, self::RATE_WINDOW);
 
         $payload = $request->get_json_params();
@@ -85,15 +90,38 @@ class JsErrorEndpoint
 
         // The same error repeating (loops, every page view) is reported once per hour.
         $fingerprint = md5($message . '|' . $source . '|' . $line . '|' . $column);
+        $client_seen_key = 'website_watchdog_js_unique_rate_' . md5($client_address);
+        $client_seen = get_transient($client_seen_key);
+        $client_seen = is_array($client_seen) ? $client_seen : [];
+        $client_seen = array_filter($client_seen, static function ($timestamp) use ($now): bool {
+            return is_int($timestamp) && ($now - $timestamp) >= 0 && ($now - $timestamp) < self::RATE_HOUR_WINDOW;
+        });
+        if (!isset($client_seen[$fingerprint]) && count($client_seen) >= self::HOURLY_UNIQUE_RATE_LIMIT) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Rate limit exceeded.'], 429);
+        }
+
         $seen = get_transient(self::SEEN_KEY);
         $seen = is_array($seen) ? $seen : [];
-        $now = time();
         $seen = array_filter($seen, static function ($timestamp) use ($now): bool {
             return is_int($timestamp) && ($now - $timestamp) < self::DEDUPE_WINDOW;
         });
         if (isset($seen[$fingerprint])) {
+            if (!isset($client_seen[$fingerprint])) {
+                $client_seen[$fingerprint] = $now;
+                set_transient($client_seen_key, $client_seen, self::RATE_HOUR_WINDOW);
+            }
             return new WP_REST_Response(['ok' => true, 'duplicate' => true], 200);
         }
+
+        $site_requests = get_transient(self::SITEWIDE_RATE_KEY);
+        $site_requests = is_array($site_requests) ? $site_requests : [];
+        $site_requests = array_values(array_filter($site_requests, static function ($timestamp) use ($now): bool {
+            return is_int($timestamp) && ($now - $timestamp) >= 0 && ($now - $timestamp) < self::RATE_HOUR_WINDOW;
+        }));
+        if (count($site_requests) >= self::SITEWIDE_RATE_LIMIT) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Rate limit exceeded.'], 429);
+        }
+
         $stack = isset($payload['stack']) && is_scalar($payload['stack'])
             ? sanitize_textarea_field((string) $payload['stack'])
             : '';
@@ -113,6 +141,12 @@ class JsErrorEndpoint
         }
         $seen[$fingerprint] = $now;
         set_transient(self::SEEN_KEY, array_slice($seen, -self::MAX_SEEN, null, true), self::DEDUPE_WINDOW);
+        if (!isset($client_seen[$fingerprint])) {
+            $client_seen[$fingerprint] = $now;
+            set_transient($client_seen_key, $client_seen, self::RATE_HOUR_WINDOW);
+        }
+        $site_requests[] = $now;
+        set_transient(self::SITEWIDE_RATE_KEY, $site_requests, self::RATE_HOUR_WINDOW);
         return new WP_REST_Response(['ok' => true], 200);
     }
 }
